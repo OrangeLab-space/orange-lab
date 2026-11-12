@@ -1,4 +1,6 @@
 import * as pulumi from '@pulumi/pulumi';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /**
  * Resolves a required `Input` to an `Output`, failing with `message` when the
@@ -19,4 +21,19 @@ export function requireOutput(
         if (!resolved) throw new Error(message);
         return resolved;
     });
+}
+
+/**
+ * Reads and parses a deploy-time JSON file. Relative paths resolve against the
+ * stack directory, where `pulumi up` runs. The result is `unknown`: callers
+ * validate the shape they expect, so a typo surfaces as their own message.
+ */
+export function readJsonFile(file: string): unknown {
+    const path = resolve(file);
+    const text = readFileSync(path, 'utf8');
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        throw new Error(`Invalid JSON in '${path}': ${String(error)}`, { cause: error });
+    }
 }

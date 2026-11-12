@@ -8,7 +8,7 @@ import {
 } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { ComfyUIConnection, toWorkflowJson } from '../comfyui/comfyui';
 import { ClusterAccess } from './cluster-access';
@@ -111,19 +111,16 @@ export class Hermes extends pulumi.ComponentResource {
 
         this.app.addConfigVolume({
             files: {
-                'SOUL.md': loadSoul(config.require(name, 'soulFile')),
+                'SOUL.md': readFileSync(config.require(name, 'soulFile'), 'utf8'),
                 'config.yaml': this.getConfigYaml(marmot),
-                'forgejo.py': readFileSync(
-                    resolve(__dirname, 'init', 'forgejo.py'),
-                    'utf8',
-                ),
+                'forgejo.py': readFileSync(join(__dirname, 'init', 'forgejo.py'), 'utf8'),
                 // Flat keys: a ConfigMap key cannot carry the `image_gen/comfyui/` path.
                 'image_gen_comfyui.py': readFileSync(
-                    resolve(__dirname, 'plugins', 'image_gen', 'comfyui', '__init__.py'),
+                    join(__dirname, 'plugins', 'image_gen', 'comfyui', '__init__.py'),
                     'utf8',
                 ),
                 'image_gen_comfyui.yaml': readFileSync(
-                    resolve(__dirname, 'plugins', 'image_gen', 'comfyui', 'plugin.yaml'),
+                    join(__dirname, 'plugins', 'image_gen', 'comfyui', 'plugin.yaml'),
                     'utf8',
                 ),
                 ...(this.args.imageGeneration?.model
@@ -444,7 +441,7 @@ export class Hermes extends pulumi.ComponentResource {
                     'sh',
                     '-c',
                     readFileSync(
-                        resolve(__dirname, 'init', 'seed-marmot-profiles.sh'),
+                        join(__dirname, 'init', 'seed-marmot-profiles.sh'),
                         'utf8',
                     ),
                 ],
@@ -635,16 +632,4 @@ function buildWebhookPrompt(): string {
         '  ask about, and never merge.',
         '- End with one or two lines on what you did; that text is what reaches the chat.',
     ].join('\n');
-}
-
-/** Resolves against the stack directory, where `pulumi up` runs. */
-function loadSoul(path: string): string {
-    const file = resolve(path);
-    try {
-        return readFileSync(file, 'utf8');
-    } catch (error) {
-        throw new Error(`Cannot read Hermes SOUL.md at '${file}': ${String(error)}`, {
-            cause: error,
-        });
-    }
 }

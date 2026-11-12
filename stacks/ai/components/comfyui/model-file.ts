@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readJsonFile } from '@orangelab/pulumi';
 import { resolve } from 'node:path';
 
 export interface ComfyUIFile {
@@ -28,16 +28,7 @@ export interface ComfyUIModelFile {
  */
 export function loadComfyUIModelFile(path: string): ComfyUIModelFile {
     const file = resolve(path);
-    let raw: unknown;
-    try {
-        raw = JSON.parse(readFileSync(file, 'utf8'));
-    } catch (error) {
-        throw new Error(
-            `Cannot read ComfyUI model file '${file}': ${errorMessage(error)}`,
-            { cause: error },
-        );
-    }
-    return parseModelFile(raw, file);
+    return parseModelFile(readJsonFile(file), file);
 }
 
 function parseModelFile(raw: unknown, file: string): ComfyUIModelFile {
@@ -116,8 +107,4 @@ function parseNode(value: unknown, path: string): ComfyUINodeMapping {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
