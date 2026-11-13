@@ -43,9 +43,21 @@ pulumi config set nextcloud:adminPassword "$KEY" --secret
 pulumi up
 ```
 
-Log in as `admin` and create a new user at:
+## Post-Installation
 
-`https://nextcloud.<domain>/settings/admin`
+1. Log in as `admin` and create a new user at `https://nextcloud.<domain>/settings/admin`.
+
+2. Add the cluster pod network to the brute-force allow list. Without this entry,
+   every client appears to Nextcloud as the same ingress address and a single
+   failing client throttles everyone:
+
+    - **Administration settings → Security → Brute-force allow list**
+    - **IP address:** `10.42.0.0`
+    - **Mask:** `16`
+
+    The allow list is stored in Nextcloud's database, so it survives pod restarts
+    and is included in database backups. Because all web clients share that
+    address, the entry disables brute-force throttling for web logins.
 
 ## Email (SMTP)
 
