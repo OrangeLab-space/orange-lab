@@ -5,6 +5,7 @@
   //   tag:cluster  every K3s node (joined with a tags-only preauth key)
   //   tag:lb       the K3s nodes labelled svccontroller.k3s.cattle.io/enablelb=true
   //   tag:proxy    the VPS public proxy
+  //   tag:proxmox  Proxmox VE hosts, managed over the tailnet
   //   (untagged)   people's phones and laptops, covered by autogroup:member
   //
   // Empty owner lists mean only a tailnet admin can apply the tag. A tagged
@@ -12,13 +13,20 @@
   "tagOwners": {
     "tag:cluster": [],
     "tag:lb": [],
-    "tag:proxy": []
+    "tag:proxy": [],
+    "tag:proxmox": []
   },
   "grants": [
     // People keep their current reach: devices to each other, and to every
     // private application served by Traefik on the cluster nodes.
     { "src": ["autogroup:member"], "dst": ["autogroup:member"], "ip": ["*"] },
     { "src": ["autogroup:member"], "dst": ["tag:cluster"], "ip": ["*"] },
+
+    // Proxmox VE hosts are managed over the tailnet: members reach SSH and the
+    // web UI. The host uses the Technitium resolver for MagicDNS; it has no
+    // cluster access.
+    { "src": ["autogroup:member"], "dst": ["tag:proxmox"], "ip": ["tcp:22", "tcp:8006"] },
+    { "src": ["tag:proxmox"], "dst": ["tag:lb"], "ip": ["udp:53", "tcp:53"] },
 
     // Cluster internals. This is load-bearing: Flannel's VXLAN (8472/udp),
     // kubelet, the API server and Longhorn all cross the tailnet at

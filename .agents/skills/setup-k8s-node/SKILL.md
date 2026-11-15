@@ -61,12 +61,8 @@ Set the hostname first, then install the mesh client. For Fedora:
 
 ```sh
 hostnamectl set-hostname <node>
-dnf install -y tailscale
-# Only for a Longhorn node:
-dnf install -y iscsi-initiator-utils
-systemctl enable --now tailscaled
-# Only for a Longhorn node:
-systemctl enable --now iscsid.socket iscsid.service
+dnf install -y tailscale iscsi-initiator-utils
+systemctl enable --now tailscaled iscsid.socket iscsid.service
 ```
 
 If `iscsid.service` is still inactive, start it once; on Fedora the socket
@@ -325,7 +321,8 @@ installed:
 
 ```sh
 kubectl run netcheck --rm -i --restart=Never --image=busybox:1.36 \
-    --overrides='{"spec":{"nodeName":"<node>"}}' -- nslookup kubernetes.default
+    --overrides='{"spec":{"nodeName":"<node>"}}' -- \
+    nslookup kubernetes.default.svc.cluster.local
 ```
 
 If the node has the Headscale boot guard, reboot once and confirm it returns:

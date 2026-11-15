@@ -180,16 +180,19 @@ Access is expressed with tags, not users:
 | `tag:cluster` | every K3s node                                             |
 | `tag:lb`      | nodes labelled `svccontroller.k3s.cattle.io/enablelb=true` |
 | `tag:proxy`   | the VPS public proxy                                       |
+| `tag:proxmox` | Proxmox VE hosts, managed over the tailnet                 |
 
 Phones and laptops stay untagged. Tagging them removes their user identity and
 key expiry; they remain covered by `autogroup:member`. The proxy carries only
 `tag:proxy`; giving it a cluster tag would grant it cluster-wide access.
+Proxmox VE hosts use `tag:proxmox`; members reach their SSH and web UI, and the
+host reaches the resolver, but the host has no cluster access.
 
 On a fresh deployment the tags are not declared yet, and `nodes tag` rejects
 them. Declare them once with an allow-all policy (this changes no access):
 
 ```sh
-printf '{"tagOwners":{"tag:cluster":[],"tag:lb":[],"tag:proxy":[]}}\n' | \
+printf '{"tagOwners":{"tag:cluster":[],"tag:lb":[],"tag:proxy":[],"tag:proxmox":[]}}\n' | \
   ./components/network/headscale/exec-headscale.sh policy set -f /dev/stdin
 ```
 
@@ -209,8 +212,9 @@ Then validate and apply [`headscale-policy.hujson`](./headscale-policy.hujson):
 ./components/network/headscale/set-policy.sh
 ```
 
-The policy grants people access to the cluster, cluster nodes access to each
-other (Flannel, kubelet, API, Longhorn), members use of the proxy as an exit
+The policy grants people access to the cluster, Proxmox VE hosts `tcp:22` and
+`tcp:8006` (and the resolver on `53`), cluster nodes access to each other
+(Flannel, kubelet, API, Longhorn), members use of the proxy as an exit
 node, tagged nodes their own exit-node grant (`via`-only does not surface the
 exit node to them), and the proxy only `tcp:10443`, the public port offsets, and
 53 for the Technitium resolver on the LB nodes. Tailnet SSH to the proxy

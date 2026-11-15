@@ -75,6 +75,8 @@ Configure **Pulumi** then install **Tailscale** and **K3S** on each node you wan
 
 - [Installation - Admin node](./docs/install-admin.md) - Initial Pulumi and Tailscale setup
 - [Installation - Linux node configuration](./docs/install-linux.md) - Configure nodes (firewall, suspend settings)
+- [Installation - Proxmox VE host](./docs/proxmox-host.md) - Install Proxmox VE and join the host to the tailnet
+- [Installation - Proxmox VE node](./docs/proxmox-node.md) - Create K3s nodes as Proxmox VE virtual machines
 - [Installation - SSH configuration](./docs/install-ssh.md) (Optional) - Configure SSH keys on nodes for easier access
 - [Installation - K3s cluster](./docs/install-k3s.md) - Install Kubernetes cluster and label nodes
 
@@ -198,6 +200,8 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 - [Installation - Alpine Linux](./docs/install-linux-alpine.md) - Node configuration for Alpine Linux
 - [Installation - Fedora Linux](./docs/install-linux-fedora.md) - Node configuration for plain Fedora
 - [Installation - Zimaboard (ZimaOS)](./docs/install-linux-zima.md) - Node configuration for ZimaOS
+- [Installation - Proxmox VE host](./docs/proxmox-host.md) - Install Proxmox VE and join the host to the tailnet
+- [Installation - Proxmox VE node](./docs/proxmox-node.md) - Create K3s nodes as Proxmox VE virtual machines
 - [Installation - SSH configuration](./docs/install-ssh.md) - Configure SSH keys on nodes for easier access
 - [Installation - K3s cluster](./docs/install-k3s.md) - Install Kubernetes cluster and label nodes
 - [Public services](./docs/public-services.md) - Publish applications and expose the Traefik public gateway with a router forward or VPS proxy

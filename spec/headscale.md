@@ -75,14 +75,16 @@ application volume and include it in backups.
 **Access is tag-based and the policy is global.** `policy.mode` is `database`,
 so the policy is stored in the volume-backed SQLite database and applied with
 `set-policy.sh`; there is no mounted policy file. Cluster nodes carry
-`tag:cluster`, ServiceLB nodes also `tag:lb`, and the proxy `tag:proxy`; phones
-and laptops stay untagged. A tagged node is never covered by
+`tag:cluster`, ServiceLB nodes also `tag:lb`, Proxmox VE hosts `tag:proxmox`, and
+the proxy `tag:proxy`; phones and laptops stay untagged. A tagged node is never covered by
 `autogroup:member`, and a policy without member → cluster and cluster → cluster
 grants cuts off private apps or the cluster's own node-to-node traffic
 (Flannel over `tailscale0`, kubelet, API, Longhorn). The proxy grant is
 port-scoped to `tcp:10443`, the public `+10000` offsets, and 53 for the
 Technitium resolver, so a new public TCP port must be added to the policy as
-well as to HAProxy, or it times out.
+well as to HAProxy, or it times out. The `tag:proxmox` grant is port-scoped to
+`tcp:22` and `tcp:8006`, and the host can reach the resolver on `udp:53`/
+`tcp:53`; it has no cluster access.
 
 Exit-node use is a separate grant, and a `via`-only grant is not enough for a
 tagged client: it admits the traffic but does not surface the exit node, so the

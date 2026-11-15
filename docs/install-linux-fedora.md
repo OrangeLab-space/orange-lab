@@ -17,10 +17,14 @@ Then authenticate as described in [Tailscale](./install-linux.md#tailscale).
 
 ## iSCSI (minimal installs)
 
-Longhorn requires `iscsid` and `iscsiadm`, which Fedora packages as `iscsi-initiator-utils`. This is preinstalled on Fedora Workstation and Bluefin, but missing on minimal and Server installs:
+OrangeLab installs the iSCSI initiator on every Fedora node, so a node can
+serve Longhorn storage later without a reinstall. `iscsid` and `iscsiadm` come from
+`iscsi-initiator-utils`, which is preinstalled on Fedora Workstation and
+Bluefin but missing on minimal and Server installs:
 
 ```sh
 sudo dnf install -y iscsi-initiator-utils
+sudo systemctl enable --now iscsid.socket iscsid.service
 ```
 
 Note the package name differs from `open-iscsi`, which Alpine and Debian use.
