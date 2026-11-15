@@ -115,6 +115,7 @@ export class HomeAssistant extends pulumi.ComponentResource {
                         },
                         seLinuxOptions: {
                             type: 'spc_t',
+                            level: 's0',
                         },
                         privileged: Boolean(args.devices?.length),
                     },

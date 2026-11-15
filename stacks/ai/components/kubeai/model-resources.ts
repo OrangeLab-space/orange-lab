@@ -139,7 +139,7 @@ function loaderPodSpec(
         containers: [loaderContainer(sources, image)],
         nodeSelector: { 'kubernetes.io/hostname': node.name },
         restartPolicy: 'Never',
-        securityContext: { seLinuxOptions: { type: 'spc_t' } },
+        securityContext: { seLinuxOptions: { type: 'spc_t', level: 's0' } },
         ...(args.tolerations ? { tolerations: args.tolerations } : {}),
         volumes: [
             {

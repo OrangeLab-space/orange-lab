@@ -96,7 +96,7 @@ export class Containers {
                 nodeSelector: spec.nodeSelector,
                 restartPolicy: spec.restartPolicy,
                 securityContext: this.args.storage?.hasLocal()
-                    ? { seLinuxOptions: { type: 'spc_t' } }
+                    ? { seLinuxOptions: { type: 'spc_t', level: 's0' } }
                     : undefined,
                 serviceAccountName: spec.serviceAccountName ??
                     this.args.serviceAccount?.metadata.name,

@@ -139,15 +139,20 @@ on the node (Longhorn, NFD, Beszel, node-exporter, Prometheus).
 
 On SELinux nodes a root container still gets `permission denied` writing a
 hostPath when the file label does not match. Pods created by `Application` with
-local storage get `seLinuxOptions: { type: 'spc_t' }` automatically. Raw Jobs,
-Helm-chart pods and controller-created pods that mount a hostPath or node-local
-PVC must set it themselves:
+local storage get `seLinuxOptions: { type: 'spc_t', level: 's0' }` automatically.
+Raw Jobs, Helm-chart pods and controller-created pods that mount a hostPath or
+node-local PVC must set it themselves:
 
 ```yaml
 securityContext:
     seLinuxOptions:
         type: spc_t
+        level: s0
 ```
+
+The fixed `level` matters with two or more containers sharing a volume: without
+it the runtime allocates a different MCS level per container, and Kubernetes
+1.37 refuses to mount the volume (`multiple SELinux labels found`).
 
 KubeAI's model loader Job failed with `mkdir /model/blobs: permission denied`
 on Fedora until the loader and model server pods used `spc_t`.

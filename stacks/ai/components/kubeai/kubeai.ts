@@ -145,7 +145,7 @@ export class KubeAi extends pulumi.ComponentResource {
                     readOnlyRootFilesystem: false,
                     runAsGroup: 0,
                     runAsUser: 0,
-                    seLinuxOptions: { type: 'spc_t' },
+                    seLinuxOptions: { type: 'spc_t', level: 's0' },
                 },
             },
             modelServers: this.createModelServers(images),
