@@ -36,4 +36,4 @@ echo systemctl restart k3s-agent.service
 echo systemctl enable k3s-agent.service --now
 echo
 echo "# After the node is Ready, apply its role labels (Pulumi and kubectl required):"
-echo "# $SCRIPT_DIR/k3s-label-node.sh $NODE_NAME"
+echo "# ./scripts/k3s-label-node.sh $NODE_NAME"
