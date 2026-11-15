@@ -9,6 +9,11 @@ Longhorn jobs:
 - **Retention**: `longhorn:snapshotRetain` and `longhorn:backupRetain` (default 7)
 - If a volume has no changes since the last backup, no data is transferred
 
+Backup block size is 2 MiB by default and 16 MiB for large volumes on the
+`longhorn-single-replica` storage class. Larger blocks create fewer backup
+objects. The size is fixed when a volume is created, so existing volumes keep
+their value.
+
 **Note:** Snapshots are disabled by default to save storage space. You can enable them with `longhorn:snapshotEnabled` to be able to revert storage to previous state. It's recommneded however to enable daily backups instead as a snapshot is also taked during backup operation.
 
 ## Setup S3 storage (RustFS)

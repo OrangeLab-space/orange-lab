@@ -273,6 +273,8 @@ export class Longhorn extends pulumi.ComponentResource {
                 volumeBindingMode: 'WaitForFirstConsumer',
                 reclaimPolicy: 'Delete',
                 parameters: {
+                    // Large volumes: fewer backup blocks, fixed at volume creation
+                    backupBlockSize: '16Mi',
                     numberOfReplicas: '1',
                     dataLocality: config.require(this.name, 'dataLocality'),
                     staleReplicaTimeout: (48 * 60).toString(),
