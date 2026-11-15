@@ -259,7 +259,7 @@ config:
     # rustfs:dataPath: /mnt/my-drive/rustfs-data
     # rustfs:requiredNodeLabel: kubernetes.io/hostname=<hostname>
     rustfs:rootUser: admin
-    rustfs:image: rustfs/rustfs:1.0.4
+    rustfs:image: rustfs/rustfs:1.0.5
     rustfs:provisioner/image: rustfs/rc:latest
     # rustfs:fixVolumePermissions: '-Rv'
     # Disable the background scanner on slow disks (unset = RustFS default)
@@ -292,10 +292,15 @@ config:
     ### Monitoring ###
 
     prometheus:enabled: false
-    #prometheus:requiredNodeLabel: node-role.kubernetes.io/prometheus=true
+    # Main stack placement (Prometheus, Grafana, Alertmanager,
+    # kube-state-metrics, operator) is deployment-specific.
+    #prometheus:requiredNodeLabel: topology.kubernetes.io/zone=<zone>
     #
-    # Run node-exporter on every node, including tainted ones
-    # prometheus:node-exporter/requiredNodeLabel: ''
+    # node-exporter collects node metrics only from nodes with this label.
+    # Add the label in orangelab:nodes and apply it with
+    # scripts/k3s-label-node.sh <node>.
+    prometheus:node-exporter/requiredNodeLabel: node-role.kubernetes.io/prometheus=true
+    # Allow node-exporter on tainted nodes too
     # prometheus:node-exporter/tolerations: key=value:NoSchedule
     #
     # prometheus:grafana/password: admin # auto-generated if not set

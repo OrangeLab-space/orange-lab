@@ -213,8 +213,8 @@ Control which nodes run specific applications:
 # Soft constraint - prefer this node if available
 pulumi config set ollama:preferredNodeLabel orangelab/ollama
 
-# Hard constraint - only run on these nodes
-pulumi config set prometheus:requiredNodeLabel orangelab/prometheus=true
+# Hard constraint - only run in a zone
+pulumi config set prometheus:requiredNodeLabel topology.kubernetes.io/zone=<zone>
 
 # Hard exclusion - do not run on nodes with this label
 pulumi config set nfd:excludeNodeLabel orangelab/alpine

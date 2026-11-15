@@ -16,11 +16,9 @@ Enabling it will increase traffic between nodes. Expect over 1GB of data saved t
 # Enable Prometheus
 pulumi config set prometheus:enabled true
 
-# (Recommended) only deploy to labeled nodes
-pulumi config set prometheus:requiredNodeLabel node-role.kubernetes.io/prometheus=true
-# Add node-role.kubernetes.io/prometheus=true to the node in orangelab:nodes
-# then apply the role labels after the node joins: ./scripts/k3s-label-node.sh <node>
-# See docs/configuration.md#node-topology-labels-and-taints
+# (Recommended) pin the main stack to a zone or hostname. This covers
+# Prometheus, Grafana, Alertmanager, kube-state-metrics and the operator.
+pulumi config set prometheus:requiredNodeLabel topology.kubernetes.io/zone=<zone>
 
 # (Required) grafana "admin" password
 KEY=$(openssl rand -base64 32)
@@ -29,16 +27,24 @@ pulumi config set prometheus:grafana/password "$KEY" --secret
 pulumi up
 ```
 
-## Node exporter on tainted nodes
+## Node exporter
 
-`prometheus-node-exporter` follows `prometheus:requiredNodeLabel`. To collect
-node metrics from tainted nodes too, clear the component pin and add the
-toleration:
+`prometheus-node-exporter` has its own selector, independent of the main stack.
+It defaults to nodes labeled `node-role.kubernetes.io/prometheus=true`. Add the
+label to the node in `orangelab:nodes`, then apply it after the node joins:
 
 ```sh
-pulumi config set prometheus:node-exporter/requiredNodeLabel ''
+./scripts/k3s-label-node.sh <node>
+```
+
+To collect from tainted nodes too, add the matching toleration:
+
+```sh
 pulumi config set prometheus:node-exporter/tolerations orangelab/dedicated:NoSchedule
 ```
+
+Set `prometheus:node-exporter/requiredNodeLabel` to a different label (or `''`
+for every node) to change which nodes export metrics.
 
 ## Email alerts
 

@@ -146,3 +146,8 @@ When OIDC is enabled:
 
 - The console login shows a `Pocket ID` button alongside root login.
 - Users are matched by email
+
+## Migration
+
+To copy buckets to another RustFS endpoint, see
+[RustFS migration](/docs/rustfs-migration.md).
