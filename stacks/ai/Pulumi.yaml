@@ -186,7 +186,7 @@ config:
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
     # SOUL.md seeded into a new profile; relative paths resolve from stacks/ai.
-    hermes:soulFile: components/hermes/SOUL.md
+    hermes:soulFile: components/hermes/SOUL-admin.md
     # White Noise (Marmot/Nostr) connector as a sidecar; the platform config is
     # seeded into /opt/data/config.yaml when enabled.
     hermes:marmot/enabled: false
