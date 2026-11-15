@@ -93,6 +93,7 @@ export class BitcoinCore extends pulumi.ComponentResource {
         this.app.addDeployment({
             command: command ? command.split(' ') : undefined,
             commandArgs: commandArgs.split(' ').filter(Boolean),
+            env: { BITCOIN_DATA: volumePath },
             image,
             initContainers: [
                 {

@@ -1,10 +1,10 @@
 # Bitcoin Core
 
-|              |                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| Homepage     | https://bitcoincore.org/                                                                       |
-| Docker image | https://hub.docker.com/r/btcpayserver/bitcoin                                                  |
-| Dockerfile   | https://github.com/btcpayserver/dockerfile-deps/blob/master/Bitcoin/29.2/linuxamd64.Dockerfile |
+|              |                                                                             |
+| ------------ | --------------------------------------------------------------------------- |
+| Homepage     | https://bitcoincore.org/                                                    |
+| Docker image | https://hub.docker.com/r/ruimarinho/bitcoin-core                            |
+| Dockerfile   | https://github.com/ruimarinho/docker-bitcoin-core/blob/master/32/Dockerfile |
 
 Bitcoin Core is the reference implementation of the Bitcoin protocol. The node uses persistent volume storage mounted at `/data`.
 
@@ -12,10 +12,10 @@ Bitcoin Core is the reference implementation of the Bitcoin protocol. The node u
 pulumi config set bitcoin-core:enabled true
 
 # (Recommended) Lock version
-pulumi config set bitcoin-core:image btcpayserver/bitcoin:29.2
+pulumi config set bitcoin-core:image ruimarinho/bitcoin-core:32.1
 
 # Optional configuration
-pulumi config set bitcoin-core:commandArgs "bitcoind -datadir=/data -maxuploadtarget=500"
+pulumi config set bitcoin-core:commandArgs "-datadir=/data -maxuploadtarget=500"
 # Required only with network/public=true. Port forwarding needs to be setup for port 8333.
 pulumi config set bitcoin-core:externalip <public-ip>
 # Increase number of peer connections (default 20)
@@ -24,7 +24,7 @@ pulumi config set bitcoin-core:maxconnections 50
 pulumi config set bitcoin-core:prune 1000  # Prune mode (MB), 0 for full node with txindex
 
 # Rebuild the block index and chain state on the next deployment
-pulumi config set bitcoin-core:commandArgs "bitcoind -datadir=/data -reindex"
+pulumi config set bitcoin-core:commandArgs "-datadir=/data -reindex"
 
 pulumi up
 ```
@@ -73,11 +73,13 @@ Recommended sequence:
 pulumi config set bitcoin-core:listen true
 pulumi config set bitcoin-core:network/public false
 pulumi config set bitcoin-core:network/tor true
-# Use the UID that owns /data and keep volumeOwnerUserId in sync.
-pulumi config set bitcoin-core:runAsUser 999
-pulumi config set bitcoin-core:volumeOwnerUserId 999
 pulumi up
 ```
+
+The default config already runs `bitcoind` directly as UID 101
+(`command: bitcoind`, `runAsUser: 101`, `volumeOwnerUserId: 101`), so the Tor
+sidecar shares that UID and can write the control cookie `bitcoind` reads.
+Nothing else needs to change when enabling Tor.
 
 With `network/tor=true`, the node creates an onion service for P2P
 (`listenonion=1`), sends outbound traffic through `proxy=127.0.0.1:9050`, and
@@ -166,21 +168,20 @@ pulumi config set bitcoin-core:i2p/image docker.io/purplei2p/i2pd:release-3.0.0.
 
 ## Custom images
 
-By default `btcpayserver/bitcoin` images are used. You can use custom docker images as well.
+By default `ruimarinho/bitcoin-core` images are used. You can use custom docker images as well.
 
-Images can use different users for its operations. You can add `runAsUser: 999` to avoid root permissions in the container and `volumeOwnerUserId: 999` to fix volume permissions by running `chown 1000:1000 /data` before start. Ownership is fixed without recursion for speed; set `fixVolumePermissions` to `-R` (or `-Rv` for verbose output) when reusing existing data with wrong owners.
+The default config overrides the image entrypoint (`command: bitcoind`) and runs
+it as UID 101, the image's `bitcoin` user. Tor needs this: the sidecar and
+`bitcoind` must share a non-root UID to read the control cookie. If a custom
+image uses a different user, set `runAsUser` and `volumeOwnerUserId` to that UID.
+`volumeOwnerUserId` chowns `/data` before start; set `fixVolumePermissions` to
+`-R` (or `-Rv` for verbose output) when reusing data owned by another UID.
 
 ### bitcoin/bitcoin
 
-`bitcoin/bitcoin` runs as UID 1000. Set both values to the same UID so the container can read and write `/data`:
+`bitcoin/bitcoin` also runs as UID 101, so the defaults work unchanged:
 
 ```sh
 # set custom image location
-pulumi config set bitcoin-core:image bitcoin/bitcoin:29.2
-
-pulumi config set bitcoin-core:runAsUser 1000
-pulumi config set bitcoin-core:volumeOwnerUserId 1000
-
-# optional: override the command if the image has a non-standard ENTRYPOINT
-# pulumi config set bitcoin-core:command bitcoind
+pulumi config set bitcoin-core:image bitcoin/bitcoin:32.1
 ```

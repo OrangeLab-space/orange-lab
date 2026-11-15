@@ -46,14 +46,15 @@ config:
     bitcoin-core:prune: 0
     bitcoin-core:debug: false
     bitcoin-core:debugexclude: addrman,bench,estimatefee,leveldb,libevent,mempool,net,txpackages,validation
-    bitcoin-core:image: btcpayserver/bitcoin:29.2
-    bitcoin-core:commandArgs: bitcoind -datadir=/data
+    bitcoin-core:image: ruimarinho/bitcoin-core:32.1
+    # The image entrypoint needs root to chown /data and gosu to bitcoin (uid 101).
+    # Run bitcoind directly as that user instead, so a Tor sidecar can share the
+    # control cookie with it (network/tor=true requires the same non-root uid).
+    bitcoin-core:command: bitcoind
+    bitcoin-core:commandArgs: -datadir=/data
     bitcoin-core:volumePath: /data
-    # (Optional) Override image ENTRYPOINT and set container user; required for non-btcpayserver images
-    # Required (non-root) when bitcoin-core:network/tor=true, so Bitcoin and Tor share the control cookie.
-    # bitcoin-core:command: bitcoind
-    # bitcoin-core:runAsUser: 1000
-    # bitcoin-core:volumeOwnerUserId: 1000
+    bitcoin-core:runAsUser: 101
+    bitcoin-core:volumeOwnerUserId: 101
     # bitcoin-core:fixVolumePermissions: '-R' # '-R' recurse, '-Rv' verbose
 
     bitcoin-knots:enabled: false
