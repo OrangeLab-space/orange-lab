@@ -61,8 +61,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                         {
                             name: 'amd-gpu',
                             annotations: {
-                                'node.longhorn.io/default-node-tags':
-                                    '["gpu", "gpu-amd"]',
+                                'node.longhorn.io/default-node-tags': '["gpu-amd"]',
                             },
                             labels: {
                                 'node-role.kubernetes.io/gpu': 'true',
@@ -103,8 +102,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                         {
                             name: 'nvidia-gpu',
                             annotations: {
-                                'node.longhorn.io/default-node-tags':
-                                    '["gpu","gpu-nvidia"]',
+                                'node.longhorn.io/default-node-tags': '["gpu-nvidia"]',
                             },
                             labels: {
                                 'node-role.kubernetes.io/gpu': 'true',
@@ -145,8 +143,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                         {
                             name: 'intel-gpu',
                             annotations: {
-                                'node.longhorn.io/default-node-tags':
-                                    '["gpu", "gpu-intel"]',
+                                'node.longhorn.io/default-node-tags': '["gpu-intel"]',
                             },
                             labels: {
                                 'node-role.kubernetes.io/gpu': 'true',
