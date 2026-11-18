@@ -142,8 +142,8 @@ pulumi config set forgejo:mirrorSync/token <token> --secret
   for an account that can already write to the repository.
 
 Everything else belongs to one direction and names the remote for that direction.
-`schedule` (`*/30 * * * *`) and `image` have working defaults in the stack's
-`Pulumi.yaml` and only need setting to change them.
+`schedule` (`0 9 * * *`, daily 09:00 UTC) and `image` have working defaults in
+the stack's `Pulumi.yaml` and only need setting to change them.
 
 ### Pulling the upstream's branches
 

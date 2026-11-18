@@ -67,7 +67,8 @@ config:
     # Write access on that remote.
     # forgejo:mirrorSync/pushToken:
     #   secure: <REMOTE_TOKEN>
-    forgejo:mirrorSync/schedule: '*/30 * * * *'
+    # Once a day at 09:00 UTC.
+    forgejo:mirrorSync/schedule: '0 9 * * *'
     forgejo:mirrorSync/image: docker.io/alpine/git:2.54.0
     # forgejo:auth: pocket
     # forgejo:auth/clientId: <client-id>

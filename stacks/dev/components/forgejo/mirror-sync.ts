@@ -85,6 +85,9 @@ export function createMirrorSync(
                     spec: {
                         backoffLimit: 2,
                         activeDeadlineSeconds: 900,
+                        // Remove a finished Job and its pod an hour later; the
+                        // history limits prune only the Job objects.
+                        ttlSecondsAfterFinished: 3600,
                         template: {
                             metadata: { labels: metadata.labels },
                             spec: createPodSpec(settings, resources),
