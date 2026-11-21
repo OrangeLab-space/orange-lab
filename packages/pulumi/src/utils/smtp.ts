@@ -1,5 +1,5 @@
-import { config } from './config';
-import { SmtpSecurity, SmtpSettings } from './types';
+import { config } from '../config';
+import { SmtpSecurity, SmtpSettings } from '../types';
 
 export class Smtp {
     constructor(private readonly appName: string) {}

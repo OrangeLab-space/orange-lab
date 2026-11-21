@@ -1,8 +1,8 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { OidcAuthConfig } from './auth';
+import { OidcAuthConfig } from '../utils/auth';
+import { requireOutput } from '../utils/utils';
 import type { TraefikMiddleware } from './traefik-middlewares';
-import { requireOutput } from './utils';
 
 const pluginName = 'traefik-oidc-auth';
 

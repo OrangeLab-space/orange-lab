@@ -1,9 +1,9 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
-import { REDIS_RESOURCES, withResources } from './resources';
-import { ContainerResources, DatabaseConfig } from './types';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
+import { REDIS_RESOURCES, withResources } from '../resources';
+import { ContainerResources, DatabaseConfig } from '../types';
 
 export interface RedisArgs {
     metadata: Metadata;

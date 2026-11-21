@@ -1,12 +1,10 @@
-export { EndpointExports, mergeEndpointExports } from './network';
 export { Application } from './application';
-export { Auth, OidcAuthConfig, OidcProvider, OidcProviderSettings } from './auth';
-export { coreStack } from './core-stack';
 export { config } from './config';
-export { GrafanaDashboard } from './grafana-dashboard';
-export { LocalVolume, LocalVolumeArgs } from './local-volume';
+export { coreStack } from './core-stack';
 export { Metadata } from './metadata';
-export { toHexPubkey } from './nostr';
+export { createI2pSidecar, getI2pImage, I2pSidecar, I2pSidecarArgs } from './network/i2p';
+export { EndpointExports, mergeEndpointExports } from './network/network';
+export { createTorSidecar, getTorImage, TorSidecar, TorSidecarArgs } from './network/tor';
 export { Nodes, NodesArgs } from './nodes';
 export {
     DATABASE_RESOURCES,
@@ -14,11 +12,7 @@ export {
     METRICS_EXPORTER_RESOURCES,
     REDIS_RESOURCES,
 } from './resources';
-export { createPassword } from './secrets';
-export { createI2pSidecar, getI2pImage, I2pSidecar, I2pSidecarArgs } from './i2p';
-export { Smtp } from './smtp';
-export { createTorSidecar, getTorImage, TorSidecar, TorSidecarArgs } from './tor';
-export { readJsonFile, requireOutput } from './utils';
+export { LocalVolume, LocalVolumeArgs } from './storage/local-volume';
 export {
     ConfigVolumeSpec,
     ContainerResources,
@@ -45,3 +39,9 @@ export {
     SmtpSettingsEnabled,
     VolumeMount,
 } from './types';
+export { Auth, OidcAuthConfig, OidcProvider, OidcProviderSettings } from './utils/auth';
+export { GrafanaDashboard } from './utils/grafana-dashboard';
+export { toHexPubkey } from './utils/nostr';
+export { createPassword } from './utils/secrets';
+export { Smtp } from './utils/smtp';
+export { readJsonFile, requireOutput } from './utils/utils';

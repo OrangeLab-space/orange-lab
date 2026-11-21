@@ -1,8 +1,8 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import type { OidcAuthConfig } from './auth';
 import type { Metadata } from './metadata';
-import type { EndpointExports } from './network';
+import type { EndpointExports } from './network/network';
+import type { OidcAuthConfig } from './utils/auth';
 
 export type GpuType = 'amd' | 'nvidia' | 'intel';
 

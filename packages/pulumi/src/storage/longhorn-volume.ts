@@ -1,7 +1,7 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
-import { VolumeAccessMode } from './types';
+import { VolumeAccessMode } from '../types';
 
 export interface LonghornVolumeRecurringJobArgs {
     /**

@@ -1,8 +1,8 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
-import { config } from './config';
-import { coreStack, resolveInherited } from './core-stack';
+import { config } from '../config';
+import { coreStack, resolveInherited } from '../core-stack';
 import {
     HttpEndpointInfo,
     HttpRedirectSpec,
@@ -11,7 +11,7 @@ import {
     RoutingProvider,
     RoutingProviderArgs,
     ServicePort,
-} from './types';
+} from '../types';
 
 export class TailscaleNetwork implements RoutingProvider {
     privateEndpoints: Record<string, pulumi.Input<string>> = {};

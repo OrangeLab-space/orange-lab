@@ -1,13 +1,13 @@
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
+import { config } from '../config';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
+import { parseResources } from '../resources';
+import { Storage } from '../storage/storage';
+import { ContainerResources, DatabaseConfig, InitContainerSpec } from '../types';
 import { MariaDbCluster } from './mariadb';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
 import { PostgresCluster } from './postgres';
-import { parseResources } from './resources';
 import { Redis } from './redis';
-import { Storage } from './storage';
-import { ContainerResources, DatabaseConfig, InitContainerSpec } from './types';
 
 export class Databases {
     private databases: Record<

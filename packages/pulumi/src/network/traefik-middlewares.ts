@@ -1,6 +1,6 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import type { OidcAuthConfig } from './auth';
+import type { OidcAuthConfig } from '../utils/auth';
 import { createTraefikOidcMiddleware } from './oidc-auth';
 
 /** A Traefik middleware, with the name a route references it by. */

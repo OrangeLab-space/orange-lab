@@ -1,10 +1,9 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { InitContainers } from './containers-init';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
-import { Storage, resolveVolumeName } from './storage';
+import { config } from '../config';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
+import { resolveVolumeName, Storage } from '../storage/storage';
 import {
     ContainerResources,
     ContainerSpec,
@@ -13,7 +12,8 @@ import {
     ServicePort,
     SidecarSpec,
     VolumeMount,
-} from './types';
+} from '../types';
+import { InitContainers } from './containers-init';
 
 export class Containers {
     private initContainers: InitContainers;

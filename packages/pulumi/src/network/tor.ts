@@ -1,11 +1,11 @@
-import { config } from './config';
+import { config } from '../config';
 import {
     ContainerResources,
     EmptyVolumeSpec,
     InitContainerSpec,
     SidecarSpec,
     VolumeMount,
-} from './types';
+} from '../types';
 
 const socksPort = 9050;
 const controlPort = 9051;

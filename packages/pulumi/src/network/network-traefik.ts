@@ -1,7 +1,7 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { coreStack, resolveInherited } from './core-stack';
+import { config } from '../config';
+import { coreStack, resolveInherited } from '../core-stack';
 import {
     HttpEndpointInfo,
     HttpRedirectSpec,
@@ -10,7 +10,7 @@ import {
     RoutingProvider,
     RoutingProviderArgs,
     ServicePort,
-} from './types';
+} from '../types';
 import { createRouteMiddleware } from './traefik-middlewares';
 
 /**

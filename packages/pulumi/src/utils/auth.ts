@@ -1,6 +1,6 @@
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { coreStack } from './core-stack';
+import { config } from '../config';
+import { coreStack } from '../core-stack';
 
 export const OidcProvider = {
     Pocket: 'pocket',

@@ -1,11 +1,11 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
+import { Storage } from '../storage/storage';
+import { ContainerSpec } from '../types';
 import { Containers } from './containers';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
-import { Storage } from './storage';
-import { ContainerSpec } from './types';
 
 /**
  * Services class handles creation of Deployments, DaemonSets, Jobs, and ServiceAccounts for an application.

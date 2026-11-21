@@ -1,10 +1,10 @@
-import { config } from './config';
+import { config } from '../config';
 import {
     ContainerResources,
     EmptyVolumeSpec,
     InitContainerSpec,
     SidecarSpec,
-} from './types';
+} from '../types';
 
 const samPort = 7656;
 const i2pSidecarName = 'i2p';

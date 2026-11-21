@@ -1,11 +1,11 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
-import { DATABASE_RESOURCES, withResources } from './resources';
-import { createPassword } from './secrets';
-import { ContainerResources, DatabaseConfig } from './types';
+import { config } from '../config';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
+import { DATABASE_RESOURCES, withResources } from '../resources';
+import { ContainerResources, DatabaseConfig } from '../types';
+import { createPassword } from '../utils/secrets';
 
 export interface PostgresClusterArgs {
     name: string;

@@ -3,19 +3,19 @@ import { ConfigMap, Secret } from '@pulumi/kubernetes/core/v1';
 import * as pulumi from '@pulumi/pulumi';
 import * as crypto from 'crypto';
 import assert from 'node:assert';
-import { config } from './config';
-import { LocalVolume } from './local-volume';
-import { LonghornVolume } from './longhorn-volume';
-import { Metadata } from './metadata';
-import { Nodes } from './nodes';
-import { StorageRecurringJobs } from './storage-recurring-jobs';
+import { config } from '../config';
+import { Metadata } from '../metadata';
+import { Nodes } from '../nodes';
 import {
     ConfigVolumeSpec,
     DeviceMountSpec,
     EmptyVolumeSpec,
     LocalVolumeSpec,
     PersistentVolumeSpec,
-} from './types';
+} from '../types';
+import { LocalVolume } from './local-volume';
+import { LonghornVolume } from './longhorn-volume';
+import { StorageRecurringJobs } from './storage-recurring-jobs';
 
 /**
  * Resolves a volume name, defaulting to the app name when unspecified.

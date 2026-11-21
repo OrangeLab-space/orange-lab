@@ -1,13 +1,13 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { Metadata } from './metadata';
+import { Metadata } from '../metadata';
 import {
     DATABASE_RESOURCES,
     METRICS_EXPORTER_RESOURCES,
     withResources,
-} from './resources';
-import { createPassword } from './secrets';
-import { ContainerResources, DatabaseConfig } from './types';
+} from '../resources';
+import { ContainerResources, DatabaseConfig } from '../types';
+import { createPassword } from '../utils/secrets';
 
 export interface MariaDbClusterArgs {
     affinity?: kubernetes.types.input.core.v1.Affinity;

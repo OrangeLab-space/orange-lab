@@ -1,8 +1,6 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { TailscaleNetwork } from './network-tailscale';
-import { TraefikNetwork } from './network-traefik';
+import { config } from '../config';
 import {
     ContainerSpec,
     HttpEndpointInfo,
@@ -12,7 +10,9 @@ import {
     RoutingProvider,
     RoutingProviderArgs,
     ServicePort,
-} from './types';
+} from '../types';
+import { TailscaleNetwork } from './network-tailscale';
+import { TraefikNetwork } from './network-traefik';
 
 /**
  * Namespace label opting an application into public routing. The public Gateway

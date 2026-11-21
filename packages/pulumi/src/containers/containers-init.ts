@@ -1,10 +1,10 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
-import { Metadata } from './metadata';
-import { INIT_CONTAINER_RESOURCES } from './resources';
-import { Storage, resolveVolumeName } from './storage';
-import { ContainerSpec, InitContainerSpec, VolumeMount } from './types';
-import { config } from './config';
+import { config } from '../config';
+import { Metadata } from '../metadata';
+import { INIT_CONTAINER_RESOURCES } from '../resources';
+import { resolveVolumeName, Storage } from '../storage/storage';
+import { ContainerSpec, InitContainerSpec, VolumeMount } from '../types';
 
 export class InitContainers {
     constructor(

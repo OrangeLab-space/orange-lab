@@ -1,6 +1,6 @@
 import * as pulumi from '@pulumi/pulumi';
-import { config } from './config';
-import { coreStack, resolveInherited } from './core-stack';
+import { config } from '../config';
+import { coreStack, resolveInherited } from '../core-stack';
 
 export type StorageJobScope = 'app' | 'component';
 

@@ -1,16 +1,13 @@
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
-import { Auth, OidcAuthConfig, OidcProviderSettings } from './auth';
 import { config } from './config';
-import { Databases } from './databases';
+import { Services } from './containers/services';
+import { Databases } from './databases/databases';
 import { Metadata } from './metadata';
-import { getNamespaceLabels, Network } from './network';
+import { getNamespaceLabels, Network } from './network/network';
 import { Nodes } from './nodes';
-import { createPassword } from './secrets';
-import { Services } from './services';
-import { Smtp } from './smtp';
-import { Storage } from './storage';
+import { Storage } from './storage/storage';
 import {
     ConfigVolumeSpec,
     ContainerSpec,
@@ -18,6 +15,9 @@ import {
     LocalVolumeSpec,
     PersistentVolumeSpec,
 } from './types';
+import { Auth, OidcAuthConfig, OidcProviderSettings } from './utils/auth';
+import { createPassword } from './utils/secrets';
+import { Smtp } from './utils/smtp';
 
 /**
  * Application class provides DSL (Domain Specific Language) to simplify creation of Kubernetes manifests.
