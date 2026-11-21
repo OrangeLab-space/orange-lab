@@ -48,13 +48,14 @@ export class Electrs extends pulumi.ComponentResource {
         this.app.addDeployment({
             ports: [{ name: 'rpc', port: 50001, protocol: 'tls' }],
             runAsUser: 1000,
+            volumeOwnerUserId: 1000,
             commandArgs: [
                 '--conf=/conf/electrs.toml',
                 ...extraArgs.split(' ').filter(Boolean),
             ],
             volumeMounts: [
                 { mountPath: '/data' },
-                { name: 'config', mountPath: '/conf' },
+                { name: 'config', mountPath: '/conf', readOnly: true },
             ],
             resources: {
                 requests: { cpu: '200m', memory: '1Gi' },
