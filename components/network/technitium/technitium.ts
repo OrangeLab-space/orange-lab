@@ -43,6 +43,8 @@ export class Technitium extends pulumi.ComponentResource {
         this.app = new Application(this, name, {
             oidc: args.oidc,
         }).addStorage();
+        if (this.app.storageOnly) return;
+
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
 
         const adminPassword =

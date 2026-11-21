@@ -11,7 +11,6 @@ import {
 
 interface ModelVolumeArgs {
     appName: string;
-    chart: pulumi.Resource;
     namespace: pulumi.Input<string>;
     nodes: Map<string, ModelNodeSpec>;
     parent: pulumi.Resource;
@@ -20,8 +19,8 @@ interface ModelVolumeArgs {
 
 interface ModelLoaderArgs {
     appName: string;
-    chart: pulumi.Resource;
     definitions: ModelDefinition[];
+    dependsOn: pulumi.Resource[];
     namespace: pulumi.Input<string>;
     nodes: Map<string, ModelNodeSpec>;
     ollamaImages: Partial<Record<ModelGpu, string>>;
@@ -32,8 +31,8 @@ interface ModelLoaderArgs {
 
 interface ModelResourceArgs {
     appName: string;
-    chart: pulumi.Resource;
     definitions: ModelDefinition[];
+    dependsOn: pulumi.Resource[];
     loaders: Map<string, kubernetes.batch.v1.Job>;
     namespace: pulumi.Input<string>;
     nodes: Map<string, ModelNodeSpec>;
@@ -76,7 +75,7 @@ export function createModelVolumes(args: ModelVolumeArgs): Map<string, LocalVolu
                     type: 'DirectoryOrCreate',
                     volumeName: `models-${node.name}`,
                 },
-                { dependsOn: [args.chart], parent: args.parent },
+                { parent: args.parent },
             ),
         );
     }
@@ -125,7 +124,11 @@ function createModelLoaderJob(
                 template: { spec: loaderPodSpec(args, node, sources, image) },
             },
         },
-        { deleteBeforeReplace: true, dependsOn: [args.chart], parent: args.parent },
+        {
+            deleteBeforeReplace: true,
+            dependsOn: args.dependsOn,
+            parent: args.parent,
+        },
     );
 }
 
@@ -210,7 +213,7 @@ function modelDependencies(
     args: ModelResourceArgs,
     definition: ModelDefinition,
 ): { dependsOn: pulumi.Resource[]; url: pulumi.Input<string> } {
-    const dependsOn: pulumi.Resource[] = [args.chart];
+    const dependsOn: pulumi.Resource[] = [...args.dependsOn];
     if (definition.engine !== 'OLlama') {
         // shortcut: non-Ollama pvc:// URLs get no claim dependency; add one if used.
         assert(definition.url, `Missing model URL for '${definition.name}'.`);

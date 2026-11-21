@@ -18,7 +18,6 @@ export class Mosquitto extends pulumi.ComponentResource {
         this.host = this.app.metadata.namespace.apply(
             namespace => `${name}.${namespace}`,
         );
-        if (this.app.storageOnly) return;
 
         this.app.addConfigVolume({
             name: 'config',

@@ -38,10 +38,10 @@ export class LonghornJobs {
                 : { backupTarget: '', backupTargetCredentialSecret: '' };
     }
 
-    public createRecurringJobs(chart: pulumi.Resource) {
+    public createRecurringJobs(dependsOn: pulumi.Resource[]) {
         const name = this.args.name;
         if (config.requireBoolean(name, 'snapshotEnabled')) {
-            this.createRecurringJob(chart, {
+            this.createRecurringJob(dependsOn, {
                 name: 'snapshot',
                 task: 'snapshot',
                 groups: ['default'],
@@ -49,7 +49,7 @@ export class LonghornJobs {
             });
         }
         if (config.requireBoolean(name, 'trimEnabled')) {
-            this.createRecurringJob(chart, {
+            this.createRecurringJob(dependsOn, {
                 name: 'trim',
                 task: 'filesystem-trim',
                 groups: ['default'],
@@ -57,7 +57,7 @@ export class LonghornJobs {
             });
         }
         if (this.backupEnabled) {
-            this.createRecurringJob(chart, {
+            this.createRecurringJob(dependsOn, {
                 name: 'backup',
                 task: 'backup',
                 groups: ['backup'],
@@ -69,7 +69,7 @@ export class LonghornJobs {
         }
     }
 
-    private createRecurringJob(chart: pulumi.Resource, job: RecurringJobSpec) {
+    private createRecurringJob(dependsOn: pulumi.Resource[], job: RecurringJobSpec) {
         const cron = config.require(this.args.name, `${job.name}Cron`);
         new kubernetes.apiextensions.CustomResource(
             `${this.args.name}-${job.name}-job`,
@@ -87,7 +87,7 @@ export class LonghornJobs {
                     labels: { cron },
                 },
             },
-            { dependsOn: chart, parent: this.args.parent },
+            { dependsOn, parent: this.args.parent },
         );
     }
 

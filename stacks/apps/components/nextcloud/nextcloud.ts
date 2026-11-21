@@ -59,7 +59,7 @@ export class Nextcloud extends pulumi.ComponentResource {
         const waitForDb = this.app.databases?.getWaitContainer();
         const waitForRedis = this.app.databases?.getWaitContainer(args.redisConfig);
         const oidcSecret = this.createOidcSecret(args.auth);
-        return this.app.addHelmChart(
+        this.app.addHelmChart(
             this.appName,
             {
                 chart: 'nextcloud',

@@ -44,8 +44,6 @@ export class ComfyUI extends pulumi.ComponentResource {
             type: 'DirectoryOrCreate',
         });
 
-        if (this.app.storageOnly) return;
-
         this.app.addDeployment({
             ports: [{ name: 'http', port: 8188 }],
             env: { CLI_ARGS: this.getCliArgs() },

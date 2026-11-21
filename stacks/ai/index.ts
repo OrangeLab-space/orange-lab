@@ -34,10 +34,20 @@ const agentgateway = config.isEnabled('agentgateway')
 const comfyui = config.isEnabled('comfyui') ? new ComfyUI('comfyui') : undefined;
 
 function getImageGeneration(): ComfyUIConnection | undefined {
-    if (!comfyui) return undefined;
+    if (!comfyui || comfyui.app.storageOnly) return undefined;
     return {
         model: comfyui.model,
         url: comfyui.app.network.clusterEndpoints.comfyui,
+    };
+}
+
+function getSpeech() {
+    if (!speaches || speaches.app.storageOnly) return undefined;
+    return {
+        sttModel: speaches.sttModel,
+        ttsModel: speaches.ttsModel,
+        ttsVoice: speaches.ttsVoice,
+        url: speaches.apiUrl,
     };
 }
 
@@ -51,14 +61,7 @@ const openWebUI = config.isEnabled('open-webui')
               agentgatewayUrl: agentgateway?.apiUrl,
               imageGeneration: getImageGeneration(),
               ollamaUrl: ollama?.serviceUrl,
-              speech: speaches
-                  ? {
-                        sttModel: speaches.sttModel,
-                        ttsModel: speaches.ttsModel,
-                        ttsVoice: speaches.ttsVoice,
-                        url: speaches.apiUrl,
-                    }
-                  : undefined,
+              speech: getSpeech(),
           },
           {
               dependsOn: [agentgateway, ollama, speaches, comfyui].filter(
@@ -91,16 +94,8 @@ const hermes = config.isEnabled('hermes')
                   ]),
               ),
               profiles: hermesProfiles,
-              imageGeneration:
-                  comfyui && !comfyui.app.storageOnly ? getImageGeneration() : undefined,
-              speech: speaches
-                  ? {
-                        sttModel: speaches.sttModel,
-                        ttsModel: speaches.ttsModel,
-                        ttsVoice: speaches.ttsVoice,
-                        url: speaches.apiUrl,
-                    }
-                  : undefined,
+              imageGeneration: getImageGeneration(),
+              speech: getSpeech(),
           },
           {
               dependsOn: [agentgateway, speaches, comfyui].filter(x => x !== undefined),

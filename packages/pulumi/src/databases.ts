@@ -56,7 +56,6 @@ export class Databases {
                 storageClassName: existingVolume
                     ? this.args.storage.getStorageClass(name)
                     : this.args.storage.getDefaultStorageClass('mariadb'),
-                storageOnly: this.args.storageOnly,
                 storageSize: existingVolume
                     ? this.args.storage.getStorageSize(name)
                     : config.require(this.appName, `${name}/storageSize`),
@@ -138,6 +137,7 @@ export class Databases {
                 nodes: this.args.nodes,
                 image,
                 resources: this.getResources(name),
+                storageOnly: this.args.storageOnly,
             },
             this.opts,
         );

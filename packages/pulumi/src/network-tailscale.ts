@@ -23,14 +23,15 @@ export class TailscaleNetwork implements RoutingProvider {
         private args: RoutingProviderArgs,
         private opts?: pulumi.ComponentResourceOptions,
     ) {
-        if (args.oidc !== undefined) {
+        if (args.oidc !== undefined && !args.storageOnly) {
             throw new Error(
                 `${this.appName}: OIDC-protected routes are not implemented by the Tailscale routing provider.`,
             );
         }
         if (
             args.routeRequestHeaders !== undefined &&
-            Object.keys(args.routeRequestHeaders).length > 0
+            Object.keys(args.routeRequestHeaders).length > 0 &&
+            !args.storageOnly
         ) {
             throw new Error(
                 `${this.appName}: route request headers are not implemented by the Tailscale routing provider.`,

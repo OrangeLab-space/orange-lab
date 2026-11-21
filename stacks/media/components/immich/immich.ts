@@ -36,7 +36,6 @@ export class Immich extends pulumi.ComponentResource {
         if (mlEnabled) {
             this.app.addStorage({ name: 'machine-learning' });
         }
-        if (this.app.storageOnly) return;
 
         const auth = this.app.auth.getOidc();
         const smtp = this.app.smtp.getSettings();

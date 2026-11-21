@@ -75,8 +75,8 @@ export class Agentgateway extends pulumi.ComponentResource {
         this.providerApiKeys = this.createProviderKeys(args.generatedProviderKeys ?? []);
         const requestHeaders = this.parseRequestHeaders();
 
-        const crds = this.installCrds();
-        const controller = this.installController(crds);
+        this.installCrds();
+        this.installController();
         const uiConfig = this.createUiConfig();
         const namespace = this.app.metadata.namespace;
         const providers = new ProviderModels(
@@ -94,7 +94,7 @@ export class Agentgateway extends pulumi.ComponentResource {
             providers.specs,
         );
         const costCatalog = new ModelCostCatalog(name, namespace, this);
-        const gateway = this.createGateway(controller, uiConfig, costCatalog);
+        const gateway = this.createGateway(uiConfig, costCatalog);
         const modelResources = providers.createModels(gateway);
         virtualModels.createResources(gateway, modelResources);
         this.createApiKeyConfigMap(gateway, clients);
@@ -167,17 +167,15 @@ export class Agentgateway extends pulumi.ComponentResource {
         );
     }
 
-    private installCrds(): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(`${this.name}-crds`, {
+    private installCrds() {
+        this.app.addHelmChart(`${this.name}-crds`, {
             chart: 'agentgateway-crds',
             repo: chartRepo,
         });
     }
 
-    private installController(
-        crds: kubernetes.helm.v3.Release,
-    ): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(
+    private installController() {
+        this.app.addHelmChart(
             this.name,
             {
                 chart: 'agentgateway',
@@ -186,7 +184,7 @@ export class Agentgateway extends pulumi.ComponentResource {
                     monitoring: config.enableMonitoring() ? { enabled: true } : undefined,
                 },
             },
-            { dependsOn: [crds] },
+            { dependsOn: [...this.app.helmReleases] },
         );
     }
 
@@ -206,13 +204,19 @@ export class Agentgateway extends pulumi.ComponentResource {
     }
 
     private createGateway(
-        controller: kubernetes.helm.v3.Release,
         uiConfig: kubernetes.core.v1.ConfigMap,
         costCatalog: ModelCostCatalog,
     ): kubernetes.apiextensions.CustomResource {
         const namespace = this.app.metadata.namespace;
         const parametersName = `${this.name}-parameters`;
         const modelCatalog = costCatalog.modelCatalog;
+        const parametersDependsOn = [
+            ...this.app.helmReleases,
+            uiConfig,
+            costCatalog.configMap,
+        ].filter((resource): resource is NonNullable<typeof resource> =>
+            Boolean(resource),
+        );
 
         new kubernetes.apiextensions.CustomResource(
             parametersName,
@@ -309,9 +313,7 @@ export class Agentgateway extends pulumi.ComponentResource {
                 },
             },
             {
-                dependsOn: costCatalog.configMap
-                    ? [controller, uiConfig, costCatalog.configMap]
-                    : [controller, uiConfig],
+                dependsOn: parametersDependsOn,
                 parent: this,
             },
         );
@@ -353,7 +355,7 @@ export class Agentgateway extends pulumi.ComponentResource {
                     ],
                 },
             },
-            { dependsOn: [controller], parent: this },
+            { dependsOn: [...this.app.helmReleases], parent: this },
         );
     }
 

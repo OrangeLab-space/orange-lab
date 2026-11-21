@@ -1,10 +1,8 @@
 import { Application, config } from '@orangelab/pulumi';
-import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 
 export class MariaDBOperator extends pulumi.ComponentResource {
     private readonly app: Application;
-    private readonly crdsChart: kubernetes.helm.v3.Release;
 
     constructor(
         private readonly name: string,
@@ -14,12 +12,12 @@ export class MariaDBOperator extends pulumi.ComponentResource {
 
         this.app = new Application(this, name);
 
-        this.crdsChart = this.createCRDs();
+        this.createCRDs();
         this.createChart();
     }
 
-    private createCRDs(): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(
+    private createCRDs() {
+        this.app.addHelmChart(
             `${this.name}-crds`,
             {
                 chart: 'mariadb-operator-crds',
@@ -31,9 +29,9 @@ export class MariaDBOperator extends pulumi.ComponentResource {
         );
     }
 
-    private createChart(): kubernetes.helm.v3.Release {
+    private createChart() {
         const monitoring = config.enableMonitoring();
-        return this.app.addHelmChart(
+        this.app.addHelmChart(
             this.name,
             {
                 chart: 'mariadb-operator',
@@ -69,7 +67,7 @@ export class MariaDBOperator extends pulumi.ComponentResource {
                     },
                 },
             },
-            { dependsOn: [this.crdsChart] },
+            { dependsOn: [...this.app.helmReleases] },
         );
     }
 }

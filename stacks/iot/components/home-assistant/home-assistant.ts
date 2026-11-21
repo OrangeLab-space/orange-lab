@@ -28,7 +28,6 @@ export class HomeAssistant extends pulumi.ComponentResource {
             oidc: { publicClient: true },
         }).addStorage();
 
-        if (this.app.storageOnly) return;
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
 
         this.createHelmChart(name, args);

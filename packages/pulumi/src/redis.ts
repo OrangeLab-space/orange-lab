@@ -9,6 +9,7 @@ export interface RedisArgs {
     metadata: Metadata;
     nodes: Nodes;
     image: string;
+    storageOnly?: boolean;
     /** Overrides the default cpu and memory requests and limits. */
     resources?: ContainerResources;
 }
@@ -24,6 +25,7 @@ export class Redis extends pulumi.ComponentResource {
         super('orangelab:Redis', appName, args, opts);
 
         this.serviceName = `${appName}-redis`;
+        if (this.args.storageOnly) return;
         this.createDeployment();
         this.createService();
     }

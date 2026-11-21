@@ -21,7 +21,6 @@ export class AlbyHub extends pulumi.ComponentResource {
         this.app = new Application(this, name, {
             oidc: { protectRoutes: true },
         }).addStorage();
-        if (this.app.storageOnly) return;
         this.createDeployment();
     }
 

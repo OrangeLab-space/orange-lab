@@ -475,6 +475,8 @@ export interface RoutingProviderArgs {
     pluginSecret?: pulumi.Input<string>;
     /** Request headers the application's routes set, or remove when empty. */
     routeRequestHeaders?: Record<string, string>;
+    /** The application only keeps its storage; no routes or middleware are created. */
+    storageOnly?: boolean;
 }
 
 /**

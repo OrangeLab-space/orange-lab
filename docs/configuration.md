@@ -94,6 +94,8 @@ explicitly:
 pulumi config set <app>:db/enabled false
 ```
 
+Redis is stopped with the application: it caches no data that outlives the app.
+
 ## Common Configuration Settings
 
 The following settings are supported by most applications in OrangeLab:

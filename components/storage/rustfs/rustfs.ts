@@ -8,7 +8,7 @@ export interface RustfsArgs {
 
 export class Rustfs extends pulumi.ComponentResource {
     public readonly users: Record<string, pulumi.Output<string>> = {};
-    public readonly s3Provisioner: RustfsProvisioner;
+    public readonly s3Provisioner?: RustfsProvisioner;
 
     app: Application;
     rootUser: string;
@@ -36,6 +36,8 @@ export class Rustfs extends pulumi.ComponentResource {
         this.users = {
             [this.rootUser]: rootPassword,
         };
+
+        if (this.app.storageOnly) return;
 
         this.createDeployment();
         this.s3Provisioner = new RustfsProvisioner(

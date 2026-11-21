@@ -16,10 +16,12 @@ export class Ollama extends pulumi.ComponentResource {
 
         this.app = new Application(this, name).addStorage();
 
-        if (this.app.storageOnly) return;
-
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
         this.createHelmRelease(httpEndpointInfo);
+
+        // The library skips the chart and route; the guard keeps the exported
+        // URL unset so dependents never point at a stopped app.
+        if (this.app.storageOnly) return;
 
         this.serviceUrl = `http://${hostname}.ollama:11434`;
         this.app.network.addEndpoint(name, httpEndpointInfo.url);

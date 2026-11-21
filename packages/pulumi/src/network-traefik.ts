@@ -45,17 +45,22 @@ export class TraefikNetwork implements RoutingProvider {
         private opts?: pulumi.ComponentResourceOptions,
     ) {
         this.customDomain = this.resolveCustomDomain();
-        this.routeMiddlewareName = createRouteMiddleware(
-            {
-                appName: this.appName,
-                namespace: this.args.metadata.namespace,
-                oidc: this.args.oidc
-                    ? { config: this.args.oidc, pluginSecret: this.args.pluginSecret }
-                    : undefined,
-                requestHeaders: this.args.routeRequestHeaders,
-            },
-            { parent: this.opts?.parent },
-        )?.name;
+        this.routeMiddlewareName = this.args.storageOnly
+            ? undefined
+            : createRouteMiddleware(
+                  {
+                      appName: this.appName,
+                      namespace: this.args.metadata.namespace,
+                      oidc: this.args.oidc
+                          ? {
+                                config: this.args.oidc,
+                                pluginSecret: this.args.pluginSecret,
+                            }
+                          : undefined,
+                      requestHeaders: this.args.routeRequestHeaders,
+                  },
+                  { parent: this.opts?.parent },
+              )?.name;
     }
 
     getHttpEndpointInfo(hostname: string): HttpEndpointInfo {

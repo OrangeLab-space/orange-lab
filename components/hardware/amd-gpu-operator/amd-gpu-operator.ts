@@ -22,16 +22,16 @@ export class AmdGPUOperator extends pulumi.ComponentResource {
 
         this.app = new Application(this, name);
 
-        const chart = this.createChart();
-        this.createDeviceConfig(chart);
+        this.createChart();
+        this.createDeviceConfig();
 
         if (config.enableMonitoring()) {
             this.createDashboards();
         }
     }
 
-    private createChart(): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(this.name, {
+    private createChart() {
+        this.app.addHelmChart(this.name, {
             chart: 'gpu-operator-charts',
             repo: 'https://rocm.github.io/gpu-operator',
             values: {
@@ -44,7 +44,7 @@ export class AmdGPUOperator extends pulumi.ComponentResource {
         });
     }
 
-    private createDeviceConfig(chart: kubernetes.helm.v3.Release) {
+    private createDeviceConfig() {
         return new kubernetes.apiextensions.CustomResource(
             `${this.name}-config`,
             {
@@ -62,7 +62,7 @@ export class AmdGPUOperator extends pulumi.ComponentResource {
                     testRunner: { enable: false },
                 },
             },
-            { parent: this, dependsOn: chart },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 

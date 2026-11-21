@@ -31,8 +31,6 @@ export class OpenWebUI extends pulumi.ComponentResource {
         this.app = new Application(this, name).addStorage();
         this.secretKey = config.requireSecret(name, 'WEBUI_SECRET_KEY');
 
-        if (this.app.storageOnly) return;
-
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
         const isTailscale = httpEndpointInfo.className === 'tailscale';
 

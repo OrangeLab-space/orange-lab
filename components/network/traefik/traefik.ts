@@ -9,7 +9,6 @@ import * as pulumi from '@pulumi/pulumi';
 
 export class Traefik extends pulumi.ComponentResource {
     public readonly app: Application;
-    private chart: kubernetes.helm.v3.Release;
     private readonly customDomain: string;
 
     constructor(
@@ -24,7 +23,7 @@ export class Traefik extends pulumi.ComponentResource {
             oidc: args.oidc,
         });
         const crds = this.createGatewayAPICRDs();
-        this.chart = this.createChart(crds);
+        this.createChart(crds);
         this.createCertificate();
         this.createPublicGateway();
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
@@ -40,8 +39,8 @@ export class Traefik extends pulumi.ComponentResource {
         );
     }
 
-    private createChart(crds: kubernetes.yaml.ConfigFile): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(
+    private createChart(crds: kubernetes.yaml.ConfigFile) {
+        this.app.addHelmChart(
             this.name,
             {
                 chart: 'traefik',
@@ -198,7 +197,7 @@ export class Traefik extends pulumi.ComponentResource {
                     issuerRef: { name: clusterIssuer, kind: 'ClusterIssuer' },
                 },
             },
-            { parent: this, dependsOn: this.chart },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 
@@ -249,7 +248,7 @@ export class Traefik extends pulumi.ComponentResource {
                     ],
                 },
             },
-            { parent: this, dependsOn: this.chart },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 
@@ -261,7 +260,7 @@ export class Traefik extends pulumi.ComponentResource {
                 serviceName: 'api@internal',
                 serviceKind: 'TraefikService',
             },
-            { parent: this, dependsOn: this.chart },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 }

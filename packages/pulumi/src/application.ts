@@ -34,6 +34,8 @@ export class Application {
     readonly network: Network;
     readonly auth: Auth;
     readonly smtp: Smtp;
+    /** Helm releases added by this application, in installation order. */
+    readonly helmReleases: kubernetes.helm.v3.Release[] = [];
     /** Resolved OIDC client settings for native application authentication or route protection. */
     readonly oidc?: OidcAuthConfig;
     readonly debug: boolean;
@@ -80,10 +82,12 @@ export class Application {
                 metadata: this.metadata,
                 oidc: routeOidc,
                 routeRequestHeaders: args?.routeRequestHeaders,
-                pluginSecret: routeOidc
-                    ? config.getSecret(appName, 'auth/pluginSecret') ??
-                      createPassword(this.scope, `${appName}-oidc-secret`)
-                    : undefined,
+                pluginSecret:
+                    routeOidc && !this.storageOnly
+                        ? config.getSecret(appName, 'auth/pluginSecret') ??
+                          createPassword(this.scope, `${appName}-oidc-secret`)
+                        : undefined,
+                storageOnly: this.storageOnly,
             },
             { parent: this.scope },
         );
@@ -275,7 +279,8 @@ export class Application {
             skipCrds?: boolean;
         },
         opts?: pulumi.CustomResourceOptions,
-    ) {
+    ): this {
+        if (this.storageOnly) return this;
         const isOci = args.repo.startsWith('oci://');
         const chart = new kubernetes.helm.v3.Release(
             name,
@@ -290,6 +295,7 @@ export class Application {
             },
             { ...opts, parent: this.scope },
         );
+        this.helmReleases.push(chart);
         if (args.httpRoute) {
             const endpoint = this.network.getHttpEndpointInfo(
                 args.httpRoute.hostname ?? config.require(this.appName, 'hostname'),
@@ -305,6 +311,6 @@ export class Application {
                 { parent: this.scope, dependsOn: [chart] },
             );
         }
-        return chart;
+        return this;
     }
 }

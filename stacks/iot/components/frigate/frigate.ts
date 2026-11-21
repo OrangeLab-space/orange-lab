@@ -88,7 +88,6 @@ export class Frigate extends pulumi.ComponentResource {
                 }),
             },
         });
-        if (this.app.storageOnly) return;
 
         this.app.addDeployment({
             env: { TZ: config.get(name, 'TZ') },

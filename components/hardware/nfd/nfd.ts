@@ -4,7 +4,6 @@ import * as pulumi from '@pulumi/pulumi';
 
 export class NodeFeatureDiscovery extends pulumi.ComponentResource {
     private readonly app: Application;
-    chart: kubernetes.helm.v3.Release;
 
     constructor(
         private readonly name: string,
@@ -14,7 +13,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
 
         this.app = new Application(this, name);
 
-        this.chart = this.createHelmChart();
+        this.createHelmChart();
 
         if (config.getBoolean(name, 'gpu-autodetect')) {
             this.createAmdGpuRule();
@@ -23,8 +22,8 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
         }
     }
 
-    private createHelmChart(): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(this.name, {
+    private createHelmChart() {
+        this.app.addHelmChart(this.name, {
             chart: 'node-feature-discovery',
             repo: 'https://kubernetes-sigs.github.io/node-feature-discovery/charts',
             values: {
@@ -84,7 +83,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                     ],
                 },
             },
-            { parent: this, dependsOn: [this.chart] },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 
@@ -125,7 +124,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                     ],
                 },
             },
-            { parent: this, dependsOn: [this.chart] },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 
@@ -166,7 +165,7 @@ export class NodeFeatureDiscovery extends pulumi.ComponentResource {
                     ],
                 },
             },
-            { parent: this, dependsOn: [this.chart] },
+            { parent: this, dependsOn: [...this.app.helmReleases] },
         );
     }
 }

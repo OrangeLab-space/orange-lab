@@ -21,7 +21,6 @@ export class Mempool extends pulumi.ComponentResource {
 
         this.app = new Application(this, name).addMariaDB();
         this.dbConfig = this.app.databases?.getConfig();
-        if (this.app.storageOnly) return;
         this.createDeployment();
     }
 

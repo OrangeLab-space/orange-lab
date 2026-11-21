@@ -18,7 +18,6 @@ export interface LonghornArgs {
 
 export class Longhorn extends pulumi.ComponentResource {
     public readonly app: Application;
-    private readonly chart: kubernetes.helm.v3.Release;
 
     constructor(
         private name: string,
@@ -40,14 +39,14 @@ export class Longhorn extends pulumi.ComponentResource {
             s3Provisioner: args.s3Provisioner,
         });
 
-        this.chart = this.createHelmRelease({
+        this.createHelmRelease({
             httpEndpointInfo,
             routeProtected,
             defaultBackupStore: jobs.defaultBackupStore,
         });
 
         this.createStorageClasses();
-        jobs.createRecurringJobs(this.chart);
+        jobs.createRecurringJobs([...this.app.helmReleases]);
         if (config.enableMonitoring()) {
             new GrafanaDashboard(name, { configJson: dashboardJson }, { parent: this });
         }
@@ -64,7 +63,7 @@ export class Longhorn extends pulumi.ComponentResource {
         routeProtected: boolean;
         defaultBackupStore: LonghornBackupStore;
     }) {
-        return this.app.addHelmChart(this.name, {
+        this.app.addHelmChart(this.name, {
             chart: 'longhorn',
             repo: 'https://charts.longhorn.io',
             values: {
@@ -255,7 +254,7 @@ export class Longhorn extends pulumi.ComponentResource {
                 },
             },
             {
-                dependsOn: this.chart,
+                dependsOn: [...this.app.helmReleases],
                 parent: this,
                 replaceOnChanges: ['*'],
                 deleteBeforeReplace: true,
@@ -281,7 +280,7 @@ export class Longhorn extends pulumi.ComponentResource {
                 },
             },
             {
-                dependsOn: this.chart,
+                dependsOn: [...this.app.helmReleases],
                 parent: this,
                 replaceOnChanges: ['*'],
                 deleteBeforeReplace: true,

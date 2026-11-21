@@ -36,7 +36,6 @@ export class Buzz extends pulumi.ComponentResource {
 
         const endpoint = this.app.network.getHttpEndpointInfo();
         this.relayUrl = pulumi.interpolate`wss://${endpoint.hostname}`;
-        if (this.app.storageOnly) return;
 
         this.createRelay(endpoint, this.dbConfig, redisConfig);
     }

@@ -65,6 +65,8 @@ export class Network {
     private tcpLoadBalancer?: kubernetes.core.v1.Service;
     /** Whether the application is reachable from the internet. */
     readonly publiclyExposed: boolean;
+    /** The application only keeps its storage; routes and endpoints are suppressed. */
+    private readonly storageOnly: boolean;
 
     constructor(
         private appName: string,
@@ -72,6 +74,7 @@ export class Network {
         private opts?: pulumi.ComponentResourceOptions,
     ) {
         this.publiclyExposed = config.getBoolean(this.appName, 'network/public') ?? false;
+        this.storageOnly = args.storageOnly ?? false;
         this.provider = this.createProvider();
     }
 
@@ -115,6 +118,7 @@ export class Network {
         spec: HttpRouteSpec,
         opts?: pulumi.CustomResourceOptions,
     ) {
+        if (this.storageOnly) return;
         this.provider.createHttpRoute(this.withRouteDefaults(spec), opts);
     }
 
@@ -122,6 +126,7 @@ export class Network {
         spec: HttpRedirectSpec,
         opts?: pulumi.CustomResourceOptions,
     ) {
+        if (this.storageOnly) return;
         this.provider.createHttpRedirect(
             {
                 hostname: this.getHttpEndpointInfo().hostname,
@@ -239,19 +244,23 @@ export class Network {
      * and serves a path prefix. Such applications do not expose per-port
      * settings, so its endpoints follow the application's `network/public`.
      */
-    addEndpoint(name: string, url: pulumi.Input<string>): void {
+    addEndpoint(name: string, url: pulumi.Input<string>): this {
+        if (this.storageOnly) return this;
         const bucket = this.publiclyExposed
             ? this.publicEndpoints
             : this.privateEndpoints;
         bucket[name] = url;
+        return this;
     }
 
     /**
      * Record an in-cluster endpoint derived from one already registered — a
      * websocket URL built from a Service address, say.
      */
-    addClusterEndpoint(name: string, url: pulumi.Input<string>): void {
+    addClusterEndpoint(name: string, url: pulumi.Input<string>): this {
+        if (this.storageOnly) return this;
         this.clusterEndpoints[name] = url;
+        return this;
     }
 
     /**

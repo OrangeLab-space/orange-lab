@@ -122,7 +122,7 @@ export class Forgejo extends pulumi.ComponentResource {
                 : []),
         ];
 
-        return this.app.addHelmChart(
+        this.app.addHelmChart(
             this.appName,
             {
                 chart: 'forgejo',

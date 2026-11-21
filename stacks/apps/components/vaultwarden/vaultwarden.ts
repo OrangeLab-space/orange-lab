@@ -57,7 +57,7 @@ export class Vaultwarden extends pulumi.ComponentResource {
         const smtpSecret = this.createSmtpSecret(smtp);
         const ssoSecret = this.createSsoSecret(auth);
 
-        return this.app.addHelmChart(
+        this.app.addHelmChart(
             this.appName,
             {
                 chart: 'vaultwarden',

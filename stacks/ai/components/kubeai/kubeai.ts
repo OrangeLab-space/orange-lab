@@ -55,7 +55,7 @@ export class KubeAi extends pulumi.ComponentResource {
         const nodes = parseModelNodes(name);
         const definitions = parseModelDefinitions(name, nodes);
 
-        const chart = this.app.addHelmChart(name, {
+        this.app.addHelmChart(name, {
             chart: 'kubeai',
             repo: 'https://www.kubeai.org',
             values: this.createHelmValues(
@@ -70,15 +70,20 @@ export class KubeAi extends pulumi.ComponentResource {
         const storagePath = config.require(name, 'modelStoragePath');
         const resourceArgs = {
             appName: name,
-            chart,
             namespace: this.app.metadata.namespace,
             parent: this,
             storagePath,
         };
         const volumes = createModelVolumes({ ...resourceArgs, nodes });
+        // The host-path bindings are storage; chart, loaders and models follow
+        // only while the app runs.
+        if (this.app.storageOnly) return;
+
+        const dependsOn = [...this.app.helmReleases];
         const loaders = createModelLoaders({
             ...resourceArgs,
             definitions,
+            dependsOn,
             nodes,
             ollamaImages: images.ollama ?? {},
             tolerations,
@@ -86,6 +91,7 @@ export class KubeAi extends pulumi.ComponentResource {
         createModelResources({
             ...resourceArgs,
             definitions,
+            dependsOn,
             loaders,
             nodes,
             volumes,

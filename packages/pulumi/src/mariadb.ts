@@ -18,7 +18,6 @@ export interface MariaDbClusterArgs {
     password?: pulumi.Input<string>;
     rootPassword?: pulumi.Input<string>;
     storageClassName?: pulumi.Input<string>;
-    storageOnly?: boolean;
     storageSize: pulumi.Input<string>;
     tolerations?: kubernetes.types.input.core.v1.Toleration[];
     /** Overrides the default cpu and memory requests and limits. */

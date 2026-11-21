@@ -1,5 +1,4 @@
 import { Application, GrafanaDashboard, config } from '@orangelab/pulumi';
-import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import grafanaDashboardJson from './grafana-dashboard.json';
 
@@ -29,8 +28,8 @@ export class CloudNativePG extends pulumi.ComponentResource {
         }
     }
 
-    private createChart(): kubernetes.helm.v3.Release {
-        return this.app.addHelmChart(this.name, {
+    private createChart() {
+        this.app.addHelmChart(this.name, {
             chart: 'cloudnative-pg',
             repo: 'https://cloudnative-pg.github.io/charts/',
             values: {

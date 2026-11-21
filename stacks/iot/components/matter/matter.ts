@@ -13,8 +13,6 @@ export class MatterServer extends pulumi.ComponentResource {
         const primaryInterface = config.get(name, 'primaryInterface');
         this.app = new Application(this, name).addStorage();
 
-        if (this.app.storageOnly) return;
-
         // Host's D-Bus socket for Bluetooth (BlueZ) access, used to commission
         // Matter devices over BLE without a phone.
         if (bluetoothEnabled) {
