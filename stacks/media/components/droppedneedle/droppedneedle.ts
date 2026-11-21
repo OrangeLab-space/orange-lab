@@ -38,6 +38,8 @@ export class DroppedNeedle extends pulumi.ComponentResource {
             volumeMounts: [
                 { mountPath: '/app/config', subPath: 'config' },
                 { mountPath: '/app/cache', subPath: 'cache' },
+                { mountPath: '/app/plugins', subPath: 'plugins' },
+                { mountPath: '/app/imports', subPath: 'imports' },
                 { mountPath: '/media', name: 'media' },
             ],
             healthCheck: { httpGet: { path: '/health' } },
@@ -48,6 +50,7 @@ export class DroppedNeedle extends pulumi.ComponentResource {
                 TZ: 'Etc/UTC',
                 LOG_LEVEL: this.app.debug ? 'DEBUG' : undefined,
                 SLSKD_DOWNLOADS_PATH: config.require(this.name, 'SLSKD_DOWNLOADS_PATH'),
+                TRUSTED_PROXY_IPS: config.require(this.name, 'trustedProxies'),
             },
             resources: {
                 requests: { cpu: '50m', memory: '384Mi' },

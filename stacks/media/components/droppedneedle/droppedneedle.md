@@ -44,13 +44,13 @@ cd stacks/media
 # Values for DroppedNeedle Settings -> Security:
 # Issuer URL (Pocket ID base URL) and Redirect URL:
  pulumi --cwd ../.. stack output --json | jq -er '.security.endpoints.public.pocket' # -> Issuer URL
- pulumi stack output --json | jq -er '.endpoints.private.droppedneedle'              # -> Redirect URL + /api/v1/auth/oidc/callback
+ pulumi stack output --json | jq -er '.endpoints.private.droppedneedle'              # -> Redirect URL + /api/v3/auth/oidc/callback
 ```
 
 2. In DroppedNeedle **Settings -> Security**, enter:
    - **Issuer URL**: the Pocket ID base URL from the first output (e.g. `https://login.<domain>`)
    - **Client ID / Secret**: from the script output
-   - **Redirect URL**: `<droppedneedle URL>/api/v1/auth/oidc/callback` from the second output (the same URL registered with Pocket ID)
+   - **Redirect URL**: `<droppedneedle URL>/api/v3/auth/oidc/callback` from the second output (the same URL registered with Pocket ID)
 3. Save - an SSO button appears on the login page.
 
 Users who sign in via OIDC are created automatically on first login with the `User` role; an admin can promote them at **Settings -> Users**. OIDC users can add a password from their profile to also log in with a username.

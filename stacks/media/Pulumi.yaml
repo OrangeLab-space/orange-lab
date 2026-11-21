@@ -72,6 +72,7 @@ config:
     droppedneedle:storageSize: 1Gi
     # droppedneedle:media: jellyfin-media
     droppedneedle:SLSKD_DOWNLOADS_PATH: /media/slskd-downloads
+    droppedneedle:trustedProxies: '10.42.0.0/16,10.43.0.0/16' # clusterCidr,serviceCidr
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     droppedneedle:auth/allowedGroups: admin,droppedneedle-users
 
