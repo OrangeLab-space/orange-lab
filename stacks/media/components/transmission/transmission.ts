@@ -60,9 +60,11 @@ export class Transmission extends pulumi.ComponentResource {
                 PGID: '1000',
             },
             initContainers: [initVolumeContainer],
+            // Transmission idles at ~30Mi but bursts past 256Mi while hashing
+            // pieces on active torrents, which got it OOMKilled repeatedly.
             resources: {
-                requests: { cpu: '50m', memory: '64Mi' },
-                limits: { cpu: '1', memory: '256Mi' },
+                requests: { cpu: '50m', memory: '128Mi' },
+                limits: { cpu: '1', memory: '1Gi' },
             },
         });
     }
