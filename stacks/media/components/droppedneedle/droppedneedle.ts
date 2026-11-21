@@ -54,7 +54,7 @@ export class DroppedNeedle extends pulumi.ComponentResource {
             },
             resources: {
                 requests: { cpu: '50m', memory: '384Mi' },
-                limits: { cpu: '1', memory: '512Mi' },
+                limits: { cpu: '1', memory: '1Gi' },
             },
         });
     }
