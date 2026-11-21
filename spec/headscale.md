@@ -75,8 +75,9 @@ application volume and include it in backups.
 **Access is tag-based and the policy is global.** `policy.mode` is `database`,
 so the policy is stored in the volume-backed SQLite database and applied with
 `set-policy.sh`; there is no mounted policy file. Cluster nodes carry
-`tag:cluster`, ServiceLB nodes also `tag:lb`, Proxmox VE hosts `tag:proxmox`, and
-the proxy `tag:proxy`; phones and laptops stay untagged. A tagged node is never covered by
+`tag:cluster`, ServiceLB nodes also `tag:lb`, exit nodes add `tag:exit`,
+Proxmox VE hosts `tag:proxmox`, and the proxy `tag:proxy`; phones and laptops
+stay untagged. A tagged node is never covered by
 `autogroup:member`, and a policy without member → cluster and cluster → cluster
 grants cuts off private apps or the cluster's own node-to-node traffic
 (Flannel over `tailscale0`, kubelet, API, Longhorn). The proxy grant is
@@ -90,8 +91,23 @@ Exit-node use is a separate grant, and a `via`-only grant is not enough for a
 tagged client: it admits the traffic but does not surface the exit node, so the
 client reports that it has none (headscale#3408). Add a plain
 `{ "src": ["tag:cluster"], "dst": ["autogroup:internet"], "ip": ["*"] }` as well
-as the member `via: tag:proxy` grant. Without `via` the grant admits any approved
-exit node, which is the cost of the workaround when there is more than one.
+as the member grant, which lists `via: [tag:proxy, tag:exit]`. Without `via` the
+plain grant admits any approved exit node, which is the cost of the workaround
+when there is more than one.
+
+**An exit-node approval is always dual-stack.** `nodes approve-routes` expands
+`0.0.0.0/0` to `0.0.0.0/0` and `::/0` (headscale v0.29 `grpcv1.go`: "The client
+expect both to annotate the node as an exit node"), and the client refuses to
+advertise `0.0.0.0/0` without `::/0`. There is therefore no IPv4-only exit node
+in Headscale: approving the route on a node whose network has no IPv6 makes
+clients route IPv6 there, where it fails immediately and happy-eyeballs falls
+back to IPv4. Check the node's network first (`ip -6 route show default`,
+`curl -6`) and, if it has no public IPv6, expect that limitation rather than
+trying to unapprove `::/0`.
+
+**Exit-node tags are additive.** A home node stays a cluster node and gains
+`tag:exit`, for example `nodes tag -i <id> -t tag:cluster,tag:lb,tag:exit`; the
+member grant surfaces it only after its route is approved.
 
 **A node's tag comes from its preauth key.** `preauthkeys create --tags
 tag:cluster` keeps the node tagged; a `--user` key makes it personal, so it

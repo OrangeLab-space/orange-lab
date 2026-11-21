@@ -38,6 +38,14 @@ For Headscale, mint a tags-only key with `tag:cluster` instead (see
 the node then lands under the cluster access policy. A `--user` key creates a
 personal node that expires and falls outside it.
 
+A cluster node that advertises an exit node (`--advertise-exit-node`) is only
+selectable by people after its route is approved in Headscale **and** the node
+carries `tag:exit`; see the
+[component notes](../components/network/headscale/headscale.md#access-policy).
+Headscale approves the exit routes as a pair, so on a network without public
+IPv6 clients lose IPv6 internet while that node is selected — enable IPv6 on
+the router or accept IPv4-only use.
+
 ## Firewall
 
 Fedora nodes run firewalld. Run `./scripts/firewall-fedora.sh` where Pulumi is configured and execute the output on the k3s server and each worker node. The script prints a notice and exits without changes when firewalld is not installed. The generated commands are equivalent to:

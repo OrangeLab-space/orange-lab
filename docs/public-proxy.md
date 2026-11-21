@@ -164,7 +164,8 @@ ssh orangelab@<vps-ip> 'sudo bash /tmp/public-proxy/exit-node.sh'
 ```
 
 The route must then be approved in Headscale or Tailscale. IPv4 is the default;
-`--ipv6` adds IPv6 forwarding and requires `::/0` approval.
+`--ipv6` adds IPv6 forwarding. Headscale approves the exit routes as a pair, so
+a VPS without public IPv6 accepts the IPv6 half but cannot carry it.
 
 ## What you still do manually
 

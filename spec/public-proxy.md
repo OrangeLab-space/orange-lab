@@ -90,17 +90,18 @@ tailnet address, update the config and reload. `kubectl get nodes -o wide`
 reports the tailnet address as `InternalIP`.
 
 **IPv6 is optional and provider-gated.** IPv4 is the default. Do not enable
-dual-stack, publish AAAA records, or approve `::/0` unless the VPS has a public
-IPv6 address and default route and the user opts in. When enabled,
+dual-stack or publish AAAA records unless the VPS has a public IPv6 address and
+default route and the user opts in. When enabled,
 `configure-haproxy.sh --ipv6` binds `[::]:80`/`[::]:443` and any configured TCP
 listeners with `v4v6`; the tailnet upstreams can stay IPv4, so no Traefik change
 is needed. Without IPv6, keep the binds IPv4 only and remove stale AAAA records.
 
 **Exit-node routes are approved in the control plane.** `tailscale set
 --advertise-exit-node` only advertises. Until an administrator approves
-`0.0.0.0/0`, clients cannot use IPv4 exit-node traffic. Approve `::/0` only when
-the VPS has working public IPv6 and `exit-node.sh --ipv6` was used; Tailscale
-may advertise `::/0` even when IPv6 forwarding is off.
+`0.0.0.0/0`, clients cannot use IPv4 exit-node traffic. Headscale v0.29 approves
+the exit routes as a pair, so `::/0` comes with it whether or not the host has
+IPv6; on a host without public IPv6 that path fails fast and clients fall back
+to IPv4. Tailscale advertises `::/0` even when IPv6 forwarding is off.
 
 - **Headscale:** approve with `nodes approve-routes`; check
   `nodes list-routes`.
@@ -335,11 +336,14 @@ Fedora specifics:
 - Requires `net.ipv4.ip_forward=1`. IPv6 also requires
   `net.ipv6.conf.all.forwarding=1`, a public IPv6 address and default route, and
   `exit-node.sh --ipv6`; it is not enabled by default.
-- **Headscale:** approve `0.0.0.0/0` with
+- **Headscale:** approve the exit route with
   `headscale nodes approve-routes --identifier <id> --routes 0.0.0.0/0`
-  through `components/network/headscale/exec-headscale.sh`. Add `::/0` to the
-  same command only when IPv6 is enabled and tested. Check
-  `headscale nodes list-routes` before and after.
+  through `components/network/headscale/exec-headscale.sh`. Headscale stores the
+  exit routes as a pair, so this also approves `::/0`; a host with no public
+  IPv6 then accepts IPv6 traffic it cannot forward, and clients fall back to
+  IPv4 after a fast failure. Check `headscale nodes list-routes` before and
+  after. Members can only select an approved node that carries `tag:proxy` or
+  `tag:exit`.
 - **Tailscale:** allow the node as an exit node in the admin console. With a
   custom policy, also grant `autogroup:internet`; otherwise clients cannot use
   it even though the route is advertised. The script runs `tailscale up` on
@@ -420,15 +424,17 @@ off, the client did not select the node, or a policy blocks it. For Headscale,
 check `nodes list-routes`; for Tailscale, check the admin console exit-node
 setting and any `autogroup:internet` grant. Also check `tailscale status` and
 the client selection. IPv6 traffic also needs `exit-node.sh --ipv6`, IPv6
-forwarding, and an approved `::/0`; approving `::/0` alone does not make an
-IPv4-only VPS carry IPv6.
+forwarding, and a public IPv6 address; Headscale approves `::/0` automatically,
+and approving it alone does not make an IPv4-only VPS carry IPv6.
 
 **Exit node is missing from the client list.** The node must exist, advertise
-an exit-node route, and have at least `0.0.0.0/0` approved (plus `::/0` only
-when IPv6 is enabled). A deleted node or an unapproved route does not appear.
-For Headscale, check `nodes list -o json` and
-`available_routes`/`approved_routes`; for Tailscale, check the machine's
-exit-node setting. Clients may also need to refresh their netmap.
+an exit-node route, and have the exit route approved (Headscale stores
+`0.0.0.0/0` and `::/0` as a pair), and the client's policy grant must name a tag
+the node carries (`tag:proxy` or `tag:exit`). A deleted node, an unapproved
+route, or a `via`-only grant on a tagged client does not appear. For Headscale,
+check `nodes list -o json` and `available_routes`/`approved_routes`; for
+Tailscale, check the machine's exit-node setting. Clients may also need to
+refresh their netmap.
 
 **MOTD says `*** System restart required ***`.** `01-install.sh` upgraded the
 kernel. Reboot before joining the tailnet; the install phase warns when

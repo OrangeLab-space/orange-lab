@@ -4,6 +4,7 @@
   // Identity model:
   //   tag:cluster  every K3s node (joined with a tags-only preauth key)
   //   tag:lb       the K3s nodes labelled svccontroller.k3s.cattle.io/enablelb=true
+  //   tag:exit     a node that advertises an approved exit-node route
   //   tag:proxy    the VPS public proxy
   //   tag:proxmox  Proxmox VE hosts, managed over the tailnet
   //   (untagged)   people's phones and laptops, covered by autogroup:member
@@ -13,6 +14,7 @@
   "tagOwners": {
     "tag:cluster": [],
     "tag:lb": [],
+    "tag:exit": [],
     "tag:proxy": [],
     "tag:proxmox": []
   },
@@ -33,12 +35,14 @@
     // 100.64.0.0/10. Narrow it only with a full inventory of node-to-node ports.
     { "src": ["tag:cluster"], "dst": ["tag:cluster"], "ip": ["*"] },
 
-    // The proxy is an exit node with 0.0.0.0/0 and ::/0 approved. Members may
-    // use it; the proxy itself is not granted access to the internet.
+    // Exit nodes: the public proxy and any node carrying tag:exit (a home
+    // machine, for example). Both are only usable once their exit routes are
+    // approved on the node; the exit node itself gains no internet reach from
+    // this grant.
     {
       "src": ["autogroup:member"],
       "dst": ["autogroup:internet"],
-      "via": ["tag:proxy"],
+      "via": ["tag:proxy", "tag:exit"],
       "ip": ["*"]
     },
 

@@ -22,12 +22,10 @@ and IPv6 masquerade with --ipv6) and restarts tailscaled so its nftables rules
 are re-added. --disable removes those firewalld rules again.
 
 After enabling, approve the route in the control plane:
-  Headscale (IPv4 only):
+  Headscale (also approves the ::/0 half, so a host without public IPv6
+  accepts IPv6 traffic it cannot carry):
     ./components/network/headscale/exec-headscale.sh nodes approve-routes \
       --identifier <id> --routes 0.0.0.0/0
-  Headscale (IPv4 + IPv6, only with --ipv6):
-    ./components/network/headscale/exec-headscale.sh nodes approve-routes \
-      --identifier <id> --routes 0.0.0.0/0,::/0
   Tailscale:
     Machines -> <node-name> -> Edit exit node -> Use as exit node.
 
@@ -280,8 +278,9 @@ EOF
 if ! $IPV6; then
     cat <<'EOF'
 
-IPv6 forwarding is off. Tailscale may still list ::/0 as available; leave it
-unapproved. If ::/0 was approved earlier, re-approve with only 0.0.0.0/0 to
-remove it. Rerun with --ipv6 only after the provider has a public IPv6 address.
+IPv6 forwarding is off. Tailscale still advertises ::/0 together with
+0.0.0.0/0, and Headscale approves both; on a host without public IPv6 that
+path fails fast and clients fall back to IPv4. There is no IPv4-only approval.
+Rerun with --ipv6 only after the provider has a public IPv6 address.
 EOF
 fi

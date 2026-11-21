@@ -120,12 +120,12 @@ keep IPv4 only and publish no AAAA records." Verify rather than trusting the
 answer: `ip -6 addr show scope global`, `ip -6 route show default`, and
 `curl -6`. A Tailscale `fd7a:` address is not public IPv6. Do not enable IPv6
 just because the kernel has an IPv6 stack. If the provider lacks it, do not add
-AAAA records or approve `::/0`; otherwise keep IPv4 only.
+AAAA records and keep HAProxy on IPv4.
 
 **Ask the exit-node question explicitly before changing anything:** "Should
 this VPS also be an exit node? It is off by default, adds bandwidth use, and
-requires approving `0.0.0.0/0` (plus `::/0` only if IPv6 is enabled) in
-Headscale or the Tailscale admin console." Do not infer a yes from the
+requires approving `0.0.0.0/0` in Headscale or the Tailscale admin console;
+Headscale approves the `::/0` half with it." Do not infer a yes from the
 public-proxy request. If the user says no, skip section 7 entirely. If yes, use
 `--ipv6` on the exit-node script only when IPv6 was enabled for the proxy.
 
@@ -546,19 +546,20 @@ the first suspect.
 
 ### Approve in Headscale
 
-Approve `0.0.0.0/0` always; approve `::/0` only after running with `--ipv6`:
-
 ```sh
 ./components/network/headscale/exec-headscale.sh nodes list-routes
 ./components/network/headscale/exec-headscale.sh nodes approve-routes \
   --identifier <node-id> --routes 0.0.0.0/0
-# Add ,::/0 only when the VPS has working public IPv6:
-./components/network/headscale/exec-headscale.sh nodes approve-routes \
-  --identifier <node-id> --routes 0.0.0.0/0,::/0
 ```
 
-Headscale may advertise `::/0` even when IPv6 forwarding is off. Leave it
-unapproved unless IPv6 is actually configured and tested.
+Headscale approves the exit routes as a pair, so this also approves `::/0`
+whether or not the VPS has IPv6 (`grpcv1.go`: "The client expect both to
+annotate the node as an exit node"), and `tailscale set` refuses to advertise
+`0.0.0.0/0` without `::/0`. There is no IPv4-only exit node: on a host without
+public IPv6, IPv6 traffic fails fast and clients fall back to IPv4. Knobs that
+imply otherwise do not work — `nodes approve-routes --routes 0.0.0.0/0` alone
+still yields both, and `tailscale set --advertise-routes=0.0.0.0/0` is rejected
+with "please also advertise ::/0".
 
 ### Approve in Tailscale
 
@@ -725,7 +726,7 @@ Stop and discuss when:
 - invent a personal owner for the proxy when a tagged `tag:proxy` key is
   available;
 - enable IPv6 by default, add AAAA records when the provider has no public
-  IPv6, or approve `::/0` without working IPv6;
+  IPv6, or enable IPv6 forwarding on a host the provider does not route;
 - enable an exit node unless requested;
 - mix Headscale and Tailscale nodes in one proxy path;
 - add a Headscale `/etc/hosts` control pin for a Tailscale deployment;
