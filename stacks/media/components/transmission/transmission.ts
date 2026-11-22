@@ -1,5 +1,7 @@
-import { Application, InitContainerSpec, VolumeMount } from '@orangelab/pulumi';
+import { Application, config, InitContainerSpec, VolumeMount } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getMediaStorage } from '../media-storage';
 
 export class Transmission extends pulumi.ComponentResource {
@@ -59,7 +61,7 @@ export class Transmission extends pulumi.ComponentResource {
                 PUID: '1000',
                 PGID: '1000',
             },
-            initContainers: [initVolumeContainer],
+            initContainers: [initVolumeContainer, this.createSeedRatioInitContainer()],
             // Transmission idles at ~30Mi but bursts past 256Mi while hashing
             // pieces on active torrents, which got it OOMKilled repeatedly.
             resources: {
@@ -67,5 +69,19 @@ export class Transmission extends pulumi.ComponentResource {
                 limits: { cpu: '1', memory: '1Gi' },
             },
         });
+    }
+
+    /** No env hook for session settings: seed-ratio.sh writes them before the daemon starts. */
+    private createSeedRatioInitContainer(): InitContainerSpec {
+        return {
+            name: 'init-seed-ratio',
+            image: config.getImage(this.name),
+            env: { SEED_RATIO: String(config.requireNumber(this.name, 'seedRatio')) },
+            command: [
+                'sh',
+                '-c',
+                readFileSync(join(__dirname, 'init', 'seed-ratio.sh'), 'utf8'),
+            ],
+        };
     }
 }

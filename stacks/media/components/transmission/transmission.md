@@ -51,3 +51,17 @@ Then add a **Remote Path Mapping** at **Settings → Download Clients → Remote
 Downloads are saved to `/downloads/complete` inside the container, which maps to the host's media downloads folder.
 
 In case of *Radarr* map `/downloads/complete/radarr` to `/media/downloads/complete/radarr/`
+
+## Seeding
+
+Transmission seeds a finished torrent forever unless a seed goal is set, and Sonarr/Radarr only remove a completed download after the client stops it — so without a limit, imported files stay in `downloads/complete` indefinitely.
+
+The stack sets a global seed ratio:
+
+```sh
+pulumi config set transmission:seedRatio 2
+```
+
+The value is written to `ratio-limit` / `ratio-limit-enabled` in `/config/settings.json` at every pod start, so it applies to every torrent and every app using this client. Changing it in the Transmission UI is reverted on the next restart — change the config key instead. Raise it for private trackers that require a higher ratio.
+
+Completed torrents are then removed by Sonarr/Radarr (`Remove Completed`), which deletes the download copy; files already imported into the library stay because imports are hardlinks on the same volume.

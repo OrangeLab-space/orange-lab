@@ -113,4 +113,6 @@ config:
     transmission:hostname: transmission
     transmission:image: lscr.io/linuxserver/transmission:latest
     transmission:storageSize: 1Gi
+    # Stop seeding at this ratio, so Sonarr/Radarr can remove completed downloads
+    transmission:seedRatio: 2
     # transmission:media: jellyfin-media
