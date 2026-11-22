@@ -236,13 +236,13 @@ config:
     # Longhorn backup target: s3://<bucket>@<region>/[<path>/]
     longhorn:backupTarget: s3://backup-longhorn@lab/
     longhorn:backupCron: '15 0 * * *' # daily at 0:15
-    longhorn:backupRetain: 7
+    longhorn:backupRetain: 3
     # Minutes Longhorn allows the system-backup listing to take
     longhorn:backupExecutionTimeout: '10'
     # Enable backups for all volumes. Apps opt in/out with <app>:storage/backupEnabled: true/false.
     longhorn:backupAllVolumes: false
-    # Full backup every x incremental backups, use 0 for incremental only
-    longhorn:backupFullInterval: '7'
+    # Full backup refresh every x incremental backups, use 0 for incremental only (after first full)
+    longhorn:backupFullInterval: '0'
     # Set to "least-effort" or "best-effort" to move replicas when nodes become unavailable
     longhorn:replicaAutoBalance: disabled
     # Set to "best-effort" to create a local replica on the pod's node
