@@ -117,7 +117,12 @@ export class NetworkModule extends pulumi.ComponentResource {
         if (config.isEnabled('technitium')) {
             this.technitium = new Technitium(
                 'technitium',
-                { oidc: args.oidc },
+                {
+                    oidc: args.oidc,
+                    vpnBaseDomain: config.isEnabled('headscale')
+                        ? config.require('headscale', 'baseDomain')
+                        : undefined,
+                },
                 {
                     parent: this,
                     aliases: [

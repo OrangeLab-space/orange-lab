@@ -17,8 +17,15 @@ function serializeGroupMap(groupMap: Record<string, string[]>): string {
         .join(',');
 }
 
+function vpnCoreDnsOverride(baseDomain: string): string {
+    const zone = baseDomain.replace(/\.$/, '');
+    return `template IN ANY ${zone} {\n  rcode NXDOMAIN\n  authority "${zone}. 60 IN SOA ns.${zone}. hostmaster.${zone}. (1 60 60 60 60)"\n}\n`;
+}
+
 export interface TechnitiumArgs {
     oidc?: OidcProviderSettings;
+    /** Tailscale search domain pods inherit, e.g. `vpn.internal`. */
+    vpnBaseDomain?: string;
 }
 
 export class Technitium extends pulumi.ComponentResource {
@@ -90,39 +97,36 @@ export class Technitium extends pulumi.ComponentResource {
         });
 
         this.resolverIp = this.app.network.getTcpLoadBalancerIp();
-        this.forwardPodDns(config.getCommaSeparated(name, 'podNameservers'));
+        this.configurePodDns(config.getCommaSeparated(name, 'podNameservers'));
     }
 
     /**
-     * Point pod DNS at Technitium through the `coredns-custom` ConfigMap that
-     * k3s mounts into CoreDNS.
+     * Point pod DNS at Technitium through the `coredns-custom` ConfigMap.
      *
-     * The Corefile imports `*.override` before its own `forward . /etc/resolv.conf`
-     * line, and CoreDNS chains multiple `forward` directives rather than rejecting
-     * them, so the override's upstream is tried first and the node's own resolver
-     * remains as the fallback. The ClusterIP is used rather than the load balancer
-     * address because pod DNS must not depend on the tailnet.
+     * `vpn.internal` is answered locally: worker nodes inherit it as a search
+     * domain and `ndots:5` makes every short name try it first, which would
+     * otherwise cost a cold Tor lookup.
      *
-     * `policy sequential` matters: the default is `random`, which would split
-     * queries across Technitium and the fallback and silently bypass ad-blocking.
-     * Blocked names return NXDOMAIN, which is a successful answer and does not
-     * trigger failover, so only an unreachable or erroring Technitium falls
-     * through to the next upstream.
+     * `policy sequential` keeps the fallback from bypassing ad-blocking; only
+     * an unreachable or erroring Technitium falls through.
      */
-    private forwardPodDns(nameservers: string[] | undefined) {
+    private configurePodDns(nameservers: string[] | undefined) {
         if (!nameservers?.length) return;
 
         const upstreams = [Technitium.clusterIP, ...nameservers].join(' ');
+        const vpn = this.args.vpnBaseDomain
+            ? vpnCoreDnsOverride(this.args.vpnBaseDomain)
+            : '';
 
         new kubernetes.core.v1.ConfigMap(
             `${this.name}-coredns-custom`,
             {
                 metadata: { name: 'coredns-custom', namespace: 'kube-system' },
                 data: {
-                    'technitium.override': `forward . ${upstreams} {\n  policy sequential\n  failover SERVFAIL REFUSED\n}\n`,
+                    'technitium.override': `${vpn}forward . ${upstreams} {\n  policy sequential\n  failover SERVFAIL REFUSED\n}\n`,
                 },
             },
-            { parent: this },
+            { parent: this, deleteBeforeReplace: true },
         );
     }
 

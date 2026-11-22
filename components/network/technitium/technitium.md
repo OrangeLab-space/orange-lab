@@ -145,6 +145,8 @@ The proxy is global. Blocklist downloads and SSO metadata/token requests also go
 
 Unset `technitium:podNameservers` for strict Tor DNS. Those resolvers are a clearnet fallback that CoreDNS uses when Technitium is unavailable. Without a resolver fallback or `podNameservers`, DNS fails when Tor is unavailable.
 
+When pod DNS is forwarded through Technitium, CoreDNS also answers `*.vpn.internal` locally with NXDOMAIN. Worker nodes running Tailscale MagicDNS put that search domain into every pod, and `ndots:5` makes each short name try it before the real name; without the local answer those lookups would go over Tor. Host MagicDNS is unchanged because hosts do not use CoreDNS.
+
 Cloudflare's hidden resolver is experimental and adds latency.
 
 The Tor image defaults to `orangelab:tor/image`; override it for this app with:
