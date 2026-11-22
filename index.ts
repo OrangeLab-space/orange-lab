@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { config } from '@orangelab/pulumi';
 import { DataModule } from './components/data';
-import { HardwareModule } from './components/hardware';
 import { MonitoringModule } from './components/monitoring';
 import { NetworkModule, NetworkModuleArgs } from './components/network';
 import { SecurityModule } from './components/security';
@@ -44,15 +43,10 @@ const dataModule = config.isModuleEnabled('data')
     ? new DataModule('data', { dependsOn: [networkModule, storageModule] })
     : undefined;
 
-const hardwareModule = config.isModuleEnabled('hardware')
-    ? new HardwareModule('hardware', { dependsOn: [networkModule, storageModule] })
-    : undefined;
-
 const baseModules = [
     networkModule,
     storageModule,
     ...(dataModule ? [dataModule] : []),
-    ...(hardwareModule ? [hardwareModule] : []),
 ];
 
 if (config.isModuleEnabled('monitoring')) {

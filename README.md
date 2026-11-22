@@ -48,7 +48,7 @@ Recommended setup to run all applications is 3+ nodes with 64GB+ memory combined
 ## GPU
 
 Both NVIDIA and AMD GPUs are supported. Some applications (Ollama, Frigate) supports Intel GPUs.
-See [Hardware module](/components/hardware/HARDWARE.md) for more information.
+See [Hardware stack](./stacks/hardware/README.md) for more information.
 
 # Principles and goals
 
@@ -86,8 +86,7 @@ After setting up the Kubernetes cluster, deploy the required core modules:
 
 1. [Network](./components/network/NETWORK.md) - Routing provider (Tailscale or **Traefik**), public exposure, mesh VPN choice (Tailscale/**Headscale**)
 2. [Storage](./components/storage/STORAGE.md) - Distributed storage (**Longhorn**) and optionally backups (S3)
-3. [Hardware](./components/hardware/HARDWARE.md) - (Optional) **GPU** support
-4. [Data](./components/data/DATA.md) - (Optional) **Databases**
+3. [Data](./components/data/DATA.md) - (Optional) **Databases**
 
 Information about general application configuration and deployment can be found at [Configuration Guide](./docs/configuration.md)
 
@@ -116,12 +115,6 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 
 - [`longhorn`](./components/storage/longhorn/longhorn.md) - replicated storage
 - [`rustfs`](./components/storage/rustfs/rustfs.md) - S3-compatible storage (Longhorn backup target)
-
-[Hardware](./components/hardware/HARDWARE.md):
-
-- [`nfd`](./components/hardware/nfd/nfd.md) - Node Feature Discovery (GPU autodetection)
-- [`amd-gpu-operator`](./components/hardware/amd-gpu-operator/amd-gpu-operator.md) - AMD GPU support
-- [`nvidia-gpu-operator`](./components/hardware/nvidia-gpu-operator/nvidia-gpu-operator.md) - NVidia GPU support
 
 [Data](./components/data/DATA.md):
 
@@ -165,6 +158,12 @@ More information about stacks in general at [Multi-Stack Deployment](./docs/stac
 
 - [`debug`](./stacks/dev/components/debug/debug.md) - (Experimental) Troubleshooting utilities and volume access tools
 - [`forgejo`](./stacks/dev/components/forgejo/forgejo.md) - Self-hosted GitHub alternative
+
+[Hardware](./stacks/hardware/README.md):
+
+- [`nfd`](./stacks/hardware/components/nfd/nfd.md) - Node Feature Discovery (GPU autodetection)
+- [`amd-gpu-operator`](./stacks/hardware/components/amd-gpu-operator/amd-gpu-operator.md) - AMD GPU support
+- [`nvidia-gpu-operator`](./stacks/hardware/components/nvidia-gpu-operator/nvidia-gpu-operator.md) - NVidia GPU support
 
 [IoT](./stacks/iot/README.md):
 

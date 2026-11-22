@@ -149,7 +149,7 @@ kubectl -n jellyfin rollout restart deploy/jellyfin
 
 Jellyfin supports hardware transcoding with NVIDIA and AMD GPUs. To enable:
 
-1. Install the appropriate GPU operator from the [Hardware module](../../hardware/HARDWARE.md)
+1. Install the appropriate GPU operator from the [Hardware stack](../../../hardware/README.md)
 2. Set the GPU type for Jellyfin:
 
 ```sh

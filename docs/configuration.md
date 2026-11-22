@@ -330,7 +330,7 @@ pulumi config set immich:machine-learning/gpu nvidia
 `<app>:<component>/<gpu>/image`. Override a GPU key only to pin a different
 image.
 
-More details at [/components/hardware/amd-gpu-operator/amd-gpu-operator.md](/components/hardware/amd-gpu-operator/amd-gpu-operator.md)
+More details at [/stacks/hardware/components/amd-gpu-operator/amd-gpu-operator.md](/stacks/hardware/components/amd-gpu-operator/amd-gpu-operator.md)
 
 When `<app>:gpu` is used then node affinity is set so deployment is placed on nodes with the selected GPU. Setting `requiredNodeLabel` overrides this behaviour.
 

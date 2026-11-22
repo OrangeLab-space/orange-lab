@@ -265,23 +265,6 @@ config:
     # Disable the background scanner on slow disks (unset = RustFS default)
     # rustfs:scanner/enabled: false
 
-    ### Hardware ###
-
-    nfd:enabled: false
-    nfd:gpu-autodetect: true
-    nfd:excludeNodeLabel: orangelab/alpine
-    # Run on tainted nodes so hardware labels stay current
-    # nfd:tolerations: key=value:NoSchedule
-
-    nvidia-gpu-operator:enabled: false
-    nvidia-gpu-operator:version: v26.7.3
-    # Keep GPU operands running on tainted GPU nodes
-    # nvidia-gpu-operator:tolerations: key=value:NoSchedule
-
-    amd-gpu-operator:enabled: false
-    amd-gpu-operator:version: v1.5.1
-    amd-gpu-operator:metricsExporter/image: docker.io/rocm/device-metrics-exporter:v1.5.3
-
     ### Data ###
 
     mariadb-operator:enabled: false

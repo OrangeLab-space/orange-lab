@@ -4,7 +4,6 @@ import type { GpuType, ImagePullPolicy } from './types';
 
 const moduleDependencies: Record<string, string[]> = {
     data: ['cloudnative-pg', 'mariadb-operator'],
-    hardware: ['amd-gpu-operator', 'nfd', 'nvidia-gpu-operator'],
     monitoring: ['beszel', 'prometheus'],
     security: ['pocket'],
 };

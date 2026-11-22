@@ -11,6 +11,8 @@ This component is needed to run GPU workloads using AMD devices with ROCm suppor
 
 ## Installation
 
+Requires `cert-manager:enabled` in the core stack.
+
 ```sh
 # Enable automatic GPU detection with NFD
 pulumi config set nfd:enabled true
@@ -19,10 +21,6 @@ pulumi up
 
 # Check if nodes are properly labeled:
 kubectl get nodes --selector=orangelab/gpu-amd=true
-
-# Install cert-manager
-pulumi config set cert-manager:enabled true
-pulumi up
 
 # Enable AMD GPU operator
 pulumi config set amd-gpu-operator:enabled true
@@ -67,6 +65,7 @@ AMD GPU dashboards and metrics for Prometheus are automatically installed when c
 The metrics exporter image can be customized with `amd-gpu-operator:metricsExporter/image` (default `docker.io/rocm/device-metrics-exporter:v1.5.3`).
 
 ```sh
+pulumi config set prometheus:enabled true
 pulumi config set prometheus:enableComponentMonitoring true
 pulumi up
 ```

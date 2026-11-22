@@ -55,7 +55,7 @@ kubectl label nodes <node_name> orangelab/gpu-intel-
 
 ## Alpine nodes
 
-By default, NFD worker pods exclude nodes with the `orangelab/alpine` label. Add `orangelab/alpine=true` to your Alpine nodes in `orangelab:nodes` (see [Node topology, labels and taints](../../../docs/configuration.md#node-topology-labels-and-taints)).
+By default, NFD worker pods exclude nodes with the `orangelab/alpine` label. Add `orangelab/alpine=true` to your Alpine nodes in `orangelab:nodes` (see [Node topology, labels and taints](../../../../docs/configuration.md#node-topology-labels-and-taints)).
 
 To change or disable this exclusion, adjust `nfd:excludeNodeLabel` in your stack config.
 

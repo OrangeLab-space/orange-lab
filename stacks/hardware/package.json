@@ -1,0 +1,15 @@
+{
+    "name": "@orangelab/hardware",
+    "description": "OrangeLab Hardware Stack",
+    "version": "0.0.0",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+        "node": ">= 22.0.0"
+    },
+    "dependencies": {
+        "@orangelab/pulumi": "*",
+        "@pulumi/kubernetes": "4.34.2",
+        "@pulumi/pulumi": "3.270.0"
+    }
+}

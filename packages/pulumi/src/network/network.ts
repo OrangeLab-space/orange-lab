@@ -61,7 +61,7 @@ export class Network {
     privateEndpoints: Record<string, pulumi.Input<string>> = {};
     publicEndpoints: Record<string, pulumi.Input<string>> = {};
     clusterEndpoints: Record<string, pulumi.Input<string>> = {};
-    private provider: RoutingProvider;
+    private provider?: RoutingProvider;
     private tcpLoadBalancer?: kubernetes.core.v1.Service;
     /** Whether the application is reachable from the internet. */
     readonly publiclyExposed: boolean;
@@ -75,7 +75,10 @@ export class Network {
     ) {
         this.publiclyExposed = config.getBoolean(this.appName, 'network/public') ?? false;
         this.storageOnly = args.storageOnly ?? false;
-        this.provider = this.createProvider();
+    }
+
+    private getProvider(): RoutingProvider {
+        return (this.provider ??= this.createProvider());
     }
 
     private createProvider(): RoutingProvider {
@@ -96,7 +99,7 @@ export class Network {
 
     /** Middleware the application's own routes attach, if the provider has one. */
     get routeMiddlewareName(): string | undefined {
-        return this.provider.routeMiddlewareName;
+        return this.getProvider().routeMiddlewareName;
     }
 
     /** Whether the application's own routes are protected by OIDC. */
@@ -107,11 +110,11 @@ export class Network {
     public getHttpEndpointInfo(
         hostname: string = config.require(this.appName, 'hostname'),
     ): HttpEndpointInfo {
-        return this.provider.getHttpEndpointInfo(hostname);
+        return this.getProvider().getHttpEndpointInfo(hostname);
     }
 
     getPublicTcpService(hostname: string): PublicTcpServiceConfig {
-        return this.provider.getPublicTcpService({ hostname });
+        return this.getProvider().getPublicTcpService({ hostname });
     }
 
     createHttpRoute(
@@ -119,7 +122,7 @@ export class Network {
         opts?: pulumi.CustomResourceOptions,
     ) {
         if (this.storageOnly) return;
-        this.provider.createHttpRoute(this.withRouteDefaults(spec), opts);
+        this.getProvider().createHttpRoute(this.withRouteDefaults(spec), opts);
     }
 
     createHttpRedirect(
@@ -127,7 +130,7 @@ export class Network {
         opts?: pulumi.CustomResourceOptions,
     ) {
         if (this.storageOnly) return;
-        this.provider.createHttpRedirect(
+        this.getProvider().createHttpRedirect(
             {
                 hostname: this.getHttpEndpointInfo().hostname,
                 ...spec,
@@ -161,8 +164,10 @@ export class Network {
         this.exportClusterEndpoints({ service, component: spec.name, ports });
         this.createExposedEndpoints(spec, service, ports);
 
-        Object.assign(this.privateEndpoints, this.provider.privateEndpoints);
-        Object.assign(this.publicEndpoints, this.provider.publicEndpoints);
+        if (this.provider) {
+            Object.assign(this.privateEndpoints, this.provider.privateEndpoints);
+            Object.assign(this.publicEndpoints, this.provider.publicEndpoints);
+        }
     }
 
     private createExposedEndpoints(
@@ -200,7 +205,7 @@ export class Network {
         const httpPorts = exposedPorts.filter(p => !p.protocol || p.protocol === 'http');
         if (httpPorts.length === 0) return;
 
-        this.provider.createHttpEndpoints({
+        this.getProvider().createHttpEndpoints({
             serviceName: service.metadata.name,
             httpPorts,
             component: spec.name,
@@ -227,7 +232,7 @@ export class Network {
                 `${this.appName}: apexDomain serves the bare custom domain, which supports HTTP only.`,
             );
         }
-        const loadBalancer = this.provider.createTcpEndpoints({
+        const loadBalancer = this.getProvider().createTcpEndpoints({
             serviceName: service.metadata.name,
             tcpPorts,
             component: spec.name,

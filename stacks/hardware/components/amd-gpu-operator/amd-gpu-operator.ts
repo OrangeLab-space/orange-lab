@@ -15,7 +15,6 @@ export class AmdGPUOperator extends pulumi.ComponentResource {
     ) {
         super('orangelab:hardware:AmdGPUOperator', name, {}, opts);
 
-        config.requireEnabled(name, 'cert-manager');
         if (config.getBoolean('nfd', 'gpu-autodetect')) {
             config.requireEnabled(name, 'nfd');
         }
