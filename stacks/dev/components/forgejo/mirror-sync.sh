@@ -44,7 +44,10 @@ if [ -n "${SOURCE_TOKEN:-}" ]; then
 fi
 
 workdir=$(mktemp -d)
-trap 'rm -rf "$workdir"' EXIT
+# Cleanup must not decide the exit status: rm can still find a directory it just
+# emptied (git leaves entries behind while a fetch finishes), and a partial
+# success should not be reported as a failed sync.
+trap 'rm -rf "$workdir" 2>/dev/null || true' EXIT
 
 # Credentials are handed to git through askpass, so no secret ever lands in a
 # remote URL, in .git/config, or on a command line visible in the pod.
