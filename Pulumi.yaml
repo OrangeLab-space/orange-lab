@@ -63,7 +63,7 @@ config:
 
     traefik:enabled: false
     traefik:hostname: traefik
-    traefik:version: '42.4.2'
+    traefik:version: '42.3.0'
     traefik:gatewayApiCrdUrl: 'https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml'
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     traefik:auth/allowedGroups: admin,traefik-admin
@@ -87,7 +87,7 @@ config:
     #   - wss://relay.example.com
 
     headscale:enabled: false
-    headscale:image: headscale/headscale:v0.29.6
+    headscale:image: headscale/headscale:v0.29.8
     headscale:hostname: headscale
     headscale:storageSize: 1Gi
     headscale:network/public: true
@@ -259,7 +259,7 @@ config:
     # rustfs:dataPath: /mnt/my-drive/rustfs-data
     # rustfs:requiredNodeLabel: kubernetes.io/hostname=<hostname>
     rustfs:rootUser: admin
-    rustfs:image: rustfs/rustfs:1.0.6
+    rustfs:image: rustfs/rustfs:1.0.7
     rustfs:provisioner/image: rustfs/rc:latest
     # rustfs:fixVolumePermissions: '-Rv'
     # Disable the background scanner on slow disks (unset = RustFS default)
