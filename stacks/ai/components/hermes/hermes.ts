@@ -2,7 +2,6 @@ import {
     Application,
     config,
     createPassword,
-    InitContainerSpec,
     requireOutput,
     ServicePort,
 } from '@orangelab/pulumi';
@@ -13,7 +12,12 @@ import { stringify } from 'yaml';
 import { ComfyUIConnection, toWorkflowJson } from '../comfyui/comfyui';
 import { ClusterAccess } from './cluster-access';
 import { HermesInit } from './hermes-init';
-import { DEFAULT_PROFILE, Marmot } from './marmot';
+import { Marmot } from './marmot';
+import {
+    getHermesProfiles,
+    getMarmotProfileRoutes,
+    MarmotProfileRoute,
+} from './profiles';
 
 const dataPath = '/opt/data';
 const seedPath = '/opt/hermes-seed';
@@ -52,12 +56,6 @@ export interface HermesArgs {
      * authenticate with the default profile's key.
      */
     apiServerProfileKeys?: Record<string, pulumi.Input<string>>;
-    /**
-     * Extra Hermes profiles. Each one gets its own connector — separate home,
-     * socket and keypair — so a profile talks to the relay as its own agent
-     * instead of borrowing the launch profile's identity.
-     */
-    profiles?: string[];
     /** Speech-to-text and text-to-speech models, from the `speaches` component. */
     speech?: SpeechSettings;
     /** ComfyUI endpoint and the bundle both it and Open WebUI run. */
@@ -74,6 +72,10 @@ export class Hermes extends pulumi.ComponentResource {
     public readonly dashboardPassword?: pulumi.Output<string>;
     /** Session-signing secret; generated once so the env secret cannot drift. */
     private readonly sessionSecret?: pulumi.Output<string>;
+    /** Profiles created at start, from `<app>:profiles`. */
+    private readonly profiles: string[];
+    /** Sender routes from `<app>:marmot/npubs`; empty while Marmot is disabled. */
+    private readonly profileRoutes: MarmotProfileRoute[] = [];
     /** Shared HMAC secret for the webhook listener; every route falls back to it. */
     public readonly webhookSecret?: pulumi.Output<string>;
 
@@ -88,6 +90,7 @@ export class Hermes extends pulumi.ComponentResource {
             oidc: { publicClient: true },
         }).addStorage();
         this.apiServerKey = args.apiServerKey;
+        this.profiles = getHermesProfiles(name);
         if (this.app.storageOnly) {
             this.apiUrl = pulumi.output('');
             return;
@@ -95,9 +98,11 @@ export class Hermes extends pulumi.ComponentResource {
 
         const githubToken = config.getSecret(name, 'GITHUB_TOKEN');
         const forgejoToken = config.getSecret(name, 'FORGEJO_TOKEN');
-        const marmots = this.getMarmots();
-        const marmot = marmots.length > 0 ? marmots[0] : undefined;
+        const marmot = this.getMarmot();
+        const modelApiKey = this.getAgentgatewayApiKey();
         const init = this.getInit();
+        // Ignored when Marmot is disabled so toggling marmot/enabled never breaks config.
+        this.profileRoutes = marmot ? getMarmotProfileRoutes(name, this.profiles) : [];
         const clusterAccess = new ClusterAccess(
             name,
             { namespace: this.app.metadata.namespace },
@@ -131,26 +136,22 @@ export class Hermes extends pulumi.ComponentResource {
                       }
                     : {}),
                 kubeconfig: clusterAccess.kubeconfig,
-                // Seeded so the exported URL answers on the first deploy; the
-                // route carries no secret of its own and falls back to
-                // WEBHOOK_SECRET, which keeps the value out of this ConfigMap.
-                'webhook_subscriptions.json': this.getWebhookSubscriptions(marmot),
                 // Same reason as the API server key: `.env` beats the pod env,
                 // so a hand-edited senders or welcomer list there would otherwise
                 // override the configured one and read as a broken allowlist.
                 ...(marmot ? { 'marmot.env': marmot.seedEnv() } : {}),
-                ...(marmots.length > 1
-                    ? {
-                          // The init container writes these into each profile's
-                          // own config.yaml; the launch profile is already in the
-                          // config.yaml above.
-                          'marmot-profiles.txt': marmots
-                              .slice(1)
-                              .map(m => `${m.profile} ${m.home} ${m.socket}`)
-                              .join('\n')
-                              .concat('\n'),
-                      }
-                    : {}),
+                'merge-routes.py': readFileSync(
+                    join(__dirname, 'init', 'merge-routes.py'),
+                    'utf8',
+                ),
+                'seed-profiles.sh': readFileSync(
+                    join(__dirname, 'init', 'seed-profiles.sh'),
+                    'utf8',
+                ),
+                // Seeded so the exported URL answers on the first deploy; the
+                // route carries no secret of its own and falls back to
+                // WEBHOOK_SECRET, which keeps the value out of this ConfigMap.
+                'webhook_subscriptions.json': this.getWebhookSubscriptions(marmot),
             },
             secretFiles: {
                 ...(this.apiServerKey
@@ -172,13 +173,19 @@ export class Hermes extends pulumi.ComponentResource {
                           'forgejo.env': pulumi.interpolate`FORGEJO_TOKEN=${forgejoToken}\n`,
                       }
                     : {}),
-                ...this.getProfileKeyFiles(marmots),
+                // A named profile does not fall back to the pod env, so each one
+                // needs the gateway's model key in its own `.env` (see `seed-profiles`).
+                ...(modelApiKey
+                    ? {
+                          'openai.env': pulumi.interpolate`OPENAI_API_KEY=${modelApiKey}\n`,
+                      }
+                    : {}),
+                ...this.getProfileKeyFiles(),
             },
         });
-        for (const marmot of marmots)
-            this.app.addEmptyVolume({ name: marmot.mediaVolume });
+        if (marmot) this.app.addEmptyVolume({ name: marmot.mediaVolume });
 
-        this.createDeployment({ clusterAccess, githubToken, init, marmots });
+        this.createDeployment({ clusterAccess, githubToken, init, marmot });
 
         // The API port is exported for in-cluster clients only (agentgateway's
         // `hermes` provider); it never joins the dashboard's public hostname.
@@ -210,20 +217,19 @@ export class Hermes extends pulumi.ComponentResource {
         return config.get(this.name, 'forgejo/agentLogin') ?? 'agent';
     }
 
-    /** The launch profile's connector first, then one per configured profile. */
-    private getMarmots(): Marmot[] {
-        if (!config.requireBoolean(this.name, 'marmot/enabled')) return [];
-        const image = config.require(this.name, 'image');
-        return [DEFAULT_PROFILE, ...(this.args.profiles ?? [])].map(
-            profile =>
-                new Marmot({
-                    appName: this.name,
-                    dataPath,
-                    image,
-                    profile,
-                    runtimeUserId,
-                }),
-        );
+    /**
+     * The application's single connector, owned by the launch profile. Named
+     * profiles share it through `gateway.profile_routes` rather than running
+     * their own adapter.
+     */
+    private getMarmot(): Marmot | undefined {
+        if (!config.requireBoolean(this.name, 'marmot/enabled')) return undefined;
+        return new Marmot({
+            appName: this.name,
+            dataPath,
+            image: config.require(this.name, 'image'),
+            runtimeUserId,
+        });
     }
 
     private getInit(): HermesInit {
@@ -242,7 +248,7 @@ export class Hermes extends pulumi.ComponentResource {
         clusterAccess: ClusterAccess;
         githubToken?: pulumi.Output<string>;
         init: HermesInit;
-        marmots: Marmot[];
+        marmot?: Marmot;
     }) {
         // `gateway run` keeps the default profile's gateway alive under s6; the
         // dashboard is a supervised service alongside it and manages every profile.
@@ -262,12 +268,19 @@ export class Hermes extends pulumi.ComponentResource {
             commandArgs: ['gateway', 'run'],
             env: this.getEnv({
                 gitCredentialHelper: args.githubToken !== undefined,
-                marmot: args.marmots[0],
+                marmot: args.marmot,
             }),
             envSecret: this.getEnvSecret(),
             healthCheck: { httpGet: { path: '/api/status' } },
             initContainers: [
                 args.init.seed(),
+                // After the copy step: it seeds the profiles' `.env` and copies
+                // the image backend plugin from the launch home this step fills.
+                args.init.seedProfiles({
+                    profileConfig: this.getProfileConfig(),
+                    profiles: this.profiles.join(','),
+                    routes: JSON.stringify(this.profileRoutes),
+                }),
                 // After the copy step: it reads the seeded route file it leaves
                 // behind, and merges into the volume copy rather than replacing it.
                 args.init.seedRoutes(),
@@ -282,8 +295,7 @@ export class Hermes extends pulumi.ComponentResource {
                 args.init.kubectl(),
                 args.init.gh(),
                 // One install serves every profile: the binary is shared.
-                ...(args.marmots.length > 0 ? [args.marmots[0].initContainer()] : []),
-                ...this.getProfileSeedingInit(args.marmots),
+                ...(args.marmot ? [args.marmot.initContainer()] : []),
             ],
             ports,
             resources: {
@@ -293,19 +305,20 @@ export class Hermes extends pulumi.ComponentResource {
                 limits: { cpu: '2', memory: '6Gi' },
             },
             serviceAccountName: args.clusterAccess.serviceAccount.metadata.name,
-            sidecars:
-                args.marmots.length > 0
-                    ? args.marmots.map(marmot => marmot.sidecar())
-                    : undefined,
+            sidecars: args.marmot ? [args.marmot.sidecar()] : undefined,
             volumeMounts: [
                 { mountPath: dataPath },
                 { name: 'config', mountPath: seedPath, readOnly: true },
                 // The connector decrypts inbound media under its TMPDIR, so the
                 // gateway must see the same emptyDir to pick the files up.
-                ...args.marmots.map(marmot => ({
-                    name: marmot.mediaVolume,
-                    mountPath: marmot.mediaPath,
-                })),
+                ...(args.marmot
+                    ? [
+                          {
+                              name: args.marmot.mediaVolume,
+                              mountPath: args.marmot.mediaPath,
+                          },
+                      ]
+                    : []),
             ],
             volumeOwnerUserId: runtimeUserId,
         });
@@ -351,9 +364,9 @@ export class Hermes extends pulumi.ComponentResource {
             // them comes from getEnvSecret so it never lands in a ConfigMap.
             WEBHOOK_ENABLED: 'true',
             WEBHOOK_PORT: String(webhookPort),
-            // The allowlists are read from the process env, so every profile
-            // shares them; profile isolation comes from the connector identity,
-            // not from this gate.
+            // The allowlists are read from the process env and seed beside the
+            // key, so every chat is gated before a route picks the profile;
+            // routing selects who answers, it does not widen intake.
             ...(args.marmot ? args.marmot.gatewayEnv() : {}),
         };
     }
@@ -427,63 +440,16 @@ export class Hermes extends pulumi.ComponentResource {
     }
 
     /**
-     * A profile reads only its own `config.yaml`, so its connector block has to
-     * land there. `hermes config set` is the writer because that file carries
-     * keys this component does not own, and the CLI merges instead of replacing.
+     * One seeded file per profile: the key serving it over `/p/<profile>/v1`.
+     * A profile reads only its own `.env`, and the dashboard owns the rest of
+     * that profile's settings, including any messaging channels it configures.
      */
-    private getProfileSeedingInit(marmots: Marmot[]): InitContainerSpec[] {
-        if (marmots.length < 2) return [];
-        return [
-            {
-                name: 'seed-marmot-profiles',
-                image: config.require(this.name, 'image'),
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(
-                        join(__dirname, 'init', 'seed-marmot-profiles.sh'),
-                        'utf8',
-                    ),
-                ],
-                env: {
-                    DATA_PATH: dataPath,
-                    HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
-                    HERMES_HOME: dataPath,
-                    PLUGINS: this.getPlugins().join(','),
-                    SEED_PATH: seedPath,
-                    // The CLI runs as root here; the script hands its files back to
-                    // this uid, the one the gateway writes its own config as.
-                    USER_ID: String(runtimeUserId),
-                },
-                volumeMounts: [
-                    { mountPath: dataPath },
-                    { name: 'config', mountPath: seedPath, readOnly: true },
-                ],
-                // Runs `hermes -p <profile> config set` once per key, and each of
-                // those invocations peaks around 73 MiB — over the 64Mi default
-                // for init containers, which OOM-killed this step on pod start.
-                resources: {
-                    requests: { cpu: '10m', memory: '32Mi' },
-                    limits: { cpu: '500m', memory: '128Mi' },
-                },
-            },
-        ];
-    }
-
-    /**
-     * One seeded file per profile. A profile reads only its own `.env`, and
-     * under multiplex its scope does not fall back to the pod env, so the
-     * shared Marmot allowlists have to be written here beside the key.
-     */
-    private getProfileKeyFiles(marmots: Marmot[]): Record<string, pulumi.Input<string>> {
+    private getProfileKeyFiles(): Record<string, pulumi.Input<string>> {
         return Object.fromEntries(
-            Object.entries(this.args.apiServerProfileKeys ?? {}).map(([profile, key]) => {
-                const marmot = marmots.find(candidate => candidate.profile === profile);
-                return [
-                    `api-server-${profile}.env`,
-                    pulumi.interpolate`API_SERVER_KEY=${key}\n${marmot?.seedEnv() ?? ''}`,
-                ];
-            }),
+            Object.entries(this.args.apiServerProfileKeys ?? {}).map(([profile, key]) => [
+                `api-server-${profile}.env`,
+                pulumi.interpolate`API_SERVER_KEY=${key}\n`,
+            ]),
         );
     }
 
@@ -587,24 +553,66 @@ export class Hermes extends pulumi.ComponentResource {
             // Without these blocks inbound voice notes arrive untranscribed and
             // replies are text-only; the gateway never learns the models exist.
             fragments.push(
-                pulumi.output(speech.url).apply(baseUrl => ({
-                    stt: {
-                        openai: { base_url: baseUrl, model: speech.sttModel },
-                        provider: 'openai',
-                    },
-                    tts: {
-                        openai: {
-                            base_url: baseUrl,
-                            model: speech.ttsModel,
-                            voice: speech.ttsVoice,
-                        },
-                        provider: 'openai',
-                    },
-                })),
+                pulumi
+                    .output(speech.url)
+                    .apply(baseUrl => speechBlocks(speech, baseUrl)),
             );
         }
         return fragments;
     }
+
+    /**
+     * Config a named profile shares with the launch profile: the plugins it must
+     * load and the endpoints it answers with. Seeded when the profile is created,
+     * so a later dashboard edit (voice, model) is not overwritten on every start.
+     */
+    private getProfileConfig(): pulumi.Input<string> {
+        const settings: pulumi.Input<Record<string, unknown>>[] = [
+            { plugins: { enabled: this.getPlugins() } },
+        ];
+        const speech = this.args.speech;
+        if (speech) {
+            settings.push(
+                pulumi
+                    .output(speech.url)
+                    .apply(baseUrl => speechBlocks(speech, baseUrl)),
+            );
+        }
+        const imageGeneration = this.args.imageGeneration;
+        if (imageGeneration) {
+            settings.push(
+                pulumi.output(imageGeneration.url).apply(url => ({
+                    image_gen: { comfyui: { base_url: url }, provider: 'comfyui' },
+                })),
+            );
+        }
+        return pulumi.all(settings).apply(parts =>
+            Object.entries(Object.assign({}, ...parts) as Record<string, unknown>)
+                .map(([key, value]) => `${key}\t${JSON.stringify(value)}`)
+                .join('\n'),
+        );
+    }
+}
+
+/** The `stt`/`tts` blocks a profile needs for voice notes and spoken replies. */
+function speechBlocks(
+    speech: SpeechSettings,
+    baseUrl: string,
+): Record<string, unknown> {
+    return {
+        stt: {
+            openai: { base_url: baseUrl, model: speech.sttModel },
+            provider: 'openai',
+        },
+        tts: {
+            openai: {
+                base_url: baseUrl,
+                model: speech.ttsModel,
+                voice: speech.ttsVoice,
+            },
+            provider: 'openai',
+        },
+    };
 }
 
 /**

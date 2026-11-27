@@ -9,14 +9,14 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   (the gateway adapter). `init/install-wn-agent.sh` installs and checksum-verifies
   both on every start. Installing only the binary leaves `platforms.marmot`
   configured but unregistered, so messages never arrive.
-- Each profile in `hermes:profiles` gets its own connector: home under
-  `/opt/data/marmot-agents/<profile>`, socket `<home>/dev/wn-agent.sock`, media
-  directory and keypair. The launch profile keeps the app-name directory, whose
-  keypair is the one already invited into groups.
-- `init/seed-marmot-profiles.sh` writes the profile's `platforms.marmot` block into
-  the profile's own `config.yaml`, the only file its scope reads. It runs as root
-  before `fix-volume-permissions`, and chowns the profile directory to `USER_ID`;
-  the image ships no privilege-drop tool.
+- One connector serves the whole application. It belongs to the launch profile:
+  home `/opt/data/marmot-agents/<app>`, socket `<home>/dev/wn-agent.sock`, and
+  one `marmot-media` emptyDir shared with the gateway. The home keeps the app name
+  because its keypair is the shared account already invited into groups.
+- Named profiles get no connector and no `platforms.marmot` block. Their
+  White Noise turns arrive through the launch profile's
+  `gateway.profile_routes`; a second adapter on the same account or socket would
+  answer every message twice.
 - The sidecar creates `<home>/dev/outbound-media` before starting the connector. A
   missing allowed root aborts startup with `io_error NotFound`.
 - After the control socket appears, the sidecar publishes the configured
@@ -27,14 +27,17 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - `wn-agent bootstrap` creates the identity when missing and publishes the key
   package. Creating with `--no-publish-key-package` leaves invites failing with
   `there is no usable inbox relay for npub`; `scripts/wn-agent-npub.sh` bootstraps
-  every connector home and prints one `profile npub` line each.
-- `allowedUsers` and `welcomerAllowlist` are read from the process environment, so
-  they apply to every profile; which profile answers follows from the npub that was
-  invited into the group.
-- Under the multiplexed gateway a profile's secret scope reads only its own
-  `profiles/<profile>/.env` and does not fall back to the pod env, so the component
-  seeds both allowlists there too. Missing them makes every sender on that profile
-  read as `Unauthorized user`.
+  the connector home and prints its npub.
+- `allowedUsers` and `welcomerAllowlist` are read from the gateway process
+  environment and seeded into the launch profile's `.env`, so a hand edit there
+  cannot override the configured list. Both gate intake before routing: a
+  `profile_routes` entry selects the profile that answers, it does not authorize a
+  sender.
+- Match fields on one route combine with AND, and the most specific matching route
+  wins (`user_id` 16, `thread_id` 8, `chat_id` 4, `guild_id` 2); an unmatched
+  message stays with `default`. `marmot/homeChannel` belongs to the launch profile
+  only, so outbound sends from a named shared-bot profile must name a chat routed
+  to that profile.
 
 ## Webhook routes
 
@@ -59,11 +62,31 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 
 ## API and profiles
 
-- Each profile's key is written to its `.env` at pod start, so a profile created on
-  the dashboard answers after the next deploy. A name in `hermes:profiles` with no
-  profile behind it gets no key and stays unreachable.
-- Provider name and model id are both the profile name, `hermes-agent` for the
-  default profile. `clientPrefix` groups the catalog only; the provider, and so the
-  key, stays per profile.
+- A profile is an independent agent home (config, `.env`, `SOUL.md`, memory,
+  sessions, skills, cron) inside the single multiplexed gateway — not a security
+  or tenant isolation boundary. Tenants needing separate data, credentials, or
+  cluster/repo permissions require separate application instances.
+- `init/seed-profiles.sh` runs from the mounted config volume after `seed-profile`
+  on every start (calling `init/merge-routes.py` for the JSON route merge). It
+  sets `gateway.multiplex_profiles: true` and reconciles `profile-<name>` entries
+  in the launch profile's `gateway.profile_routes` from `hermes:marmot/npubs`
+  (`profile=<npub>` list, ignored when `hermes:marmot/enabled` is false), keeping
+  any operator-authored routes (such as `chat_id` group routes) intact.
+- For each name in `hermes:profiles`, if `profiles/<name>/` does not exist yet it
+  runs `hermes profile create <name> --no-alias` (which copies the launch profile's
+  `model` block, stock `SOUL.md`, and bundled skills), copies the ComfyUI plugin
+  when enabled, creates `workspace/`, and seeds `plugins.enabled`, `stt`, `tts`,
+  `image_gen`, and `terminal.cwd`. Those config keys are seeded only at creation
+  so dashboard edits survive restarts.
+- Each listed profile's `.env` is updated on every start with `OPENAI_API_KEY`
+  (named profiles do not fall back to the pod env under multiplex) and, when
+  agentgateway is enabled, `API_SERVER_KEY` (for `/p/<name>/v1`), keeping other
+  lines intact. Removing a name from `hermes:profiles` does not delete its
+  directory.
+- Exposing a profile to agentgateway is explicit and optional: declare a matching
+  `agentgateway:providers.<name>` entry (the gateway mints a key for every name in
+  `hermes:profiles` and ignores names without a provider entry). Provider name and
+  model id are both the profile name (`hermes-agent` for the default profile);
+  `clientPrefix` groups the catalog only.
 - The API port and the webhook listener stay cluster-only; only agentgateway (API)
   and in-cluster senders (webhooks) reach them.

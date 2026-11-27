@@ -185,27 +185,33 @@ config:
     # The forge account the agent posts as: the seeded webhook route drops its own
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
-    # SOUL.md seeded into a new profile; relative paths resolve from stacks/ai.
+    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
     hermes:soulFile: components/hermes/SOUL-admin.md
-    # White Noise (Marmot/Nostr) connector as a sidecar; the platform config is
+    # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
+    # hermes:model: assistant
+    # Named profiles to create at pod start, comma-separated. To also expose a
+    # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
+    # entry (see components/hermes/hermes.md).
+    # hermes:profiles: alice,bob
+    # White Noise (Marmot/Nostr) connector as a sidecar; one account serves the
+    # whole application, owned by the default profile. The platform config is
     # seeded into /opt/data/config.yaml when enabled.
     hermes:marmot/enabled: false
     hermes:marmot/version: 0.14.0
     # Contact allowlists: npub or 64-char hex, comma-separated; empty denies all.
     # hermes:marmot/welcomerAllowlist: <npub>
     # hermes:marmot/allowedUsers: <npub>
-    # Default group for cron and `hermes send`; the chat id of the group you invited it to.
+    # Map named profiles to White Noise sender npubs (list of 'profile=npub1...' or
+    # 64-char hex). Ignored when marmot/enabled is false.
+    # hermes:marmot/npubs:
+    #     - alice=npub1...
+    # Default group for cron and `hermes send` from the default profile; the chat
+    # id of a group the account was invited to.
     # hermes:marmot/homeChannel: <group-id-hex>
-    # Public Nostr profile seeded into every connector at start; picture is a URL.
+    # Public Nostr profile published for the account at start; picture is a URL.
     hermes:marmot/profile/name: OrangeLab Assistant
     hermes:marmot/profile/picture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
     hermes:marmot/allowAllUsers: false
-    # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
-    # hermes:model: assistant
-    #
-    # Profiles served over the OpenAI-compatible API as /p/<name>/v1, comma-separated;
-    # each needs a matching agentgateway:providers.<name> entry.
-    # hermes:profiles: alice,bob
     # Plugins the gateway loads, comma-separated. Hermes ignores a plugin that is
     # not named here, so `marmot` is required for the connector to reach the agent.
     hermes:plugins: marmot

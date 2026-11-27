@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Env:
+#   DATA_PATH       writable launch profile volume (also profile root)
+#   SEED_PATH       read-only seeded config volume
+#   HERMES_BIN      Hermes CLI inside the image venv
+#   PYTHON_BIN      Python interpreter inside the image venv
+#   PROFILES        comma-separated profile names to create and seed
+#   PROFILE_CONFIG  tab-separated `key<TAB>json` lines seeded on profile creation
+#   PROFILE_ROUTES  JSON list of sender routes owned by this deploy
+#   USER_ID         uid/gid that owns the created profile files
+
+export HERMES_HOME="$DATA_PATH"
+export HOME="$DATA_PATH"
+
+hermes() {
+    "$HERMES_BIN" "$@"
+}
+
+#
+# Launch profile routing
+#
+
+current_routes=$(hermes config get --json --raw gateway.profile_routes 2>/dev/null || printf '[]')
+merged_routes=$(printf '%s' "$current_routes" | "$PYTHON_BIN" "$SEED_PATH/merge-routes.py")
+hermes config set gateway.multiplex_profiles true
+hermes config set gateway.profile_routes "$merged_routes"
+chown "$USER_ID:$USER_ID" "$DATA_PATH/config.yaml"
+
+#
+# Named profiles
+#
+
+seed_profile_config() {
+    local name=$1
+    local dir="$DATA_PATH/profiles/$name"
+    local plugin_src="$DATA_PATH/plugins/image_gen/comfyui"
+    local plugin_dst="$dir/plugins/image_gen/comfyui"
+
+    if [ -d "$plugin_src" ]; then
+        mkdir -p "$plugin_dst"
+        cp -R "$plugin_src/." "$plugin_dst/"
+    fi
+
+    while IFS=$'\t' read -r key value; do
+        [ -n "$key" ] || continue
+        hermes -p "$name" config set "$key" "$value"
+    done <<< "$PROFILE_CONFIG"
+
+    mkdir -p "$dir/workspace"
+    hermes -p "$name" config set terminal.cwd "$dir/workspace"
+
+    if [ -f "$plugin_dst/workflow.json" ]; then
+        hermes -p "$name" config set image_gen.comfyui.workflow_file "$plugin_dst/workflow.json"
+    fi
+
+    chown "$USER_ID:$USER_ID" "$DATA_PATH/profiles"
+    chown -R "$USER_ID:$USER_ID" "$dir"
+}
+
+seed_profile_env() {
+    local name=$1
+    local target="$DATA_PATH/profiles/$name/.env"
+    local tmp="$target.tmp"
+
+    if [ -f "$target" ]; then
+        grep -v -E '^(OPENAI_API_KEY|API_SERVER_KEY)=' "$target" > "$tmp" || true
+    else
+        : > "$tmp"
+    fi
+
+    for seed_file in "$SEED_PATH/openai.env" "$SEED_PATH/api-server-$name.env"; do
+        [ -s "$seed_file" ] || continue
+        cat "$seed_file" >> "$tmp"
+    done
+
+    chmod 600 "$tmp"
+    chown "$USER_ID:$USER_ID" "$tmp"
+    mv "$tmp" "$target"
+}
+
+IFS=',' read -r -a profile_list <<< "${PROFILES:-}"
+for name in "${profile_list[@]}"; do
+    [ -n "$name" ] || continue
+    if [ ! -d "$DATA_PATH/profiles/$name" ]; then
+        hermes profile create "$name" --no-alias
+        seed_profile_config "$name"
+    fi
+    seed_profile_env "$name"
+done

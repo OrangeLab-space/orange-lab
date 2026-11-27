@@ -6,7 +6,7 @@ usage() {
 Usage: $0 [options]
 
 List the Marmot groups a wn-agent connector has received messages from, most
-recent first. Use a group id as the agent's home channel.
+recent first. Use a group id in a profile route, or as the agent's home channel.
 
 Optional parameters (defaults match the AI stack):
   --namespace <ns>        Kubernetes namespace (default: hermes)

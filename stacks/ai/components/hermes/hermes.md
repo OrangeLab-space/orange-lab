@@ -44,10 +44,13 @@ pulumi up
 ## Post-Installation
 
 1. Open `https://hermes.<domain>/` and sign in.
-2. Add personal profiles from **Profiles → Create**. Each has its own model,
-   keys, skills, memory, sessions and gateway.
-3. White Noise is the main chat channel (below); other platforms are added per
-   profile from **Channels**.
+2. Adjust profiles on the **Profiles** page, or add more there. Profiles named in
+   `hermes:profiles` are created automatically and remain editable in the dashboard;
+   each has its own model, keys, skills, memory and sessions, and they all run in
+   the one gateway.
+3. White Noise is the main chat channel (below): the default profile owns the
+   shared account and routes each chat to a named profile. Other platforms are
+   added per profile from **Channels**.
 
 ## Configuration
 
@@ -123,22 +126,50 @@ to the agent, not a chat model.
 
 #### Profiles
 
+`hermes:profiles` creates named profiles at pod start (no manual dashboard creation
+required). Each new profile copies the launch profile's model, plugins, speech and
+image-generation settings, keeps Hermes' default `SOUL.md` (`hermes:soulFile` applies
+to `default` only), and stays editable in the dashboard afterwards.
+
 ```sh
 pulumi config set hermes:profiles alice,bob
-
-pulumi config set --path 'agentgateway:providers.alice.baseUrl' 'http://hermes.hermes:8642/p/alice/v1'
-pulumi config set --path 'agentgateway:providers.alice.models[0]' 'alice'
-
-pulumi config set --path 'agentgateway:providers.bob.baseUrl' 'http://hermes.hermes:8642/p/bob/v1'
-pulumi config set --path 'agentgateway:providers.bob.models[0]' 'bob'
-
 pulumi up
 ```
 
-- Each profile gets its own provider and key; the model id is the profile name.
-- Add `clientPrefix: hermes` to a provider to group the catalog as
+To also expose a profile to Open WebUI and other [agentgateway](./agentgateway.md)
+clients, the profile must be listed in `hermes:profiles` and declared under
+`agentgateway:providers` with the same name (the gateway mints and seeds the
+profile's API key automatically; no `<profile>/apiKey` secret needed):
+
+```yaml
+agentgateway:providers:
+    alice:
+        baseUrl: http://hermes.hermes:8642/p/alice/v1
+        clientPrefix: hermes
+        models:
+            - alice
+    bob:
+        baseUrl: http://hermes.hermes:8642/p/bob/v1
+        clientPrefix: hermes
+        models:
+            - bob
+```
+
+Or via the CLI:
+
+```sh
+pulumi config set --path 'agentgateway:providers.alice.baseUrl' 'http://hermes.hermes:8642/p/alice/v1'
+pulumi config set --path 'agentgateway:providers.alice.clientPrefix' 'hermes'
+pulumi config set --path 'agentgateway:providers.alice.models[0]' 'alice'
+pulumi up
+```
+
+- The model id is the profile name; `clientPrefix: hermes` groups the catalog as
   `hermes/alice` and `hermes/bob`.
-- A profile created on the dashboard afterwards answers after the next deploy.
+- Exposing a profile in `agentgateway:providers` is optional: profiles without an
+  entry still work from the dashboard and White Noise.
+- Removing a name from `hermes:profiles` leaves the profile directory on disk. You
+  can also create unmanaged profiles directly in the dashboard.
 
 ### Speech
 
@@ -207,19 +238,19 @@ Each repository needs its own hook; the route serves all of them.
 ## White Noise connector
 
 ```sh
-# Adds a connector with its own identity; nothing secret to set
+# Adds the application's one connector; nothing secret to set
 pulumi config set hermes:marmot/enabled true
 # npub or 64-char hex, comma-separated; empty denies everyone
 pulumi config set hermes:marmot/welcomerAllowlist <npub>
 pulumi config set hermes:marmot/allowedUsers <npub>
-# Public Nostr profile seeded into every connector; the defaults live in Pulumi.yaml
+# Public Nostr profile published for the account; the defaults live in Pulumi.yaml
 # pulumi config set hermes:marmot/profile/name '<name>'
 # pulumi config set hermes:marmot/profile/picture '<url>'
 pulumi up
 ```
 
-Invite each agent from White Noise. The script prints one `profile npub` line per
-connector, including every profile in `hermes:profiles`:
+One account serves the whole application and is owned by the `default` profile.
+Invite it to every group that should reach the agent; the script prints its npub:
 
 ```sh
 ./scripts/wn-agent-npub.sh
@@ -227,8 +258,43 @@ connector, including every profile in `hermes:profiles`:
 
 - `welcomerAllowlist`: who may invite the agent into a group.
 - `allowedUsers`: who may message it; `allowAllUsers` defaults to false.
-- Both lists apply to every profile, so the npub invited into a group decides
-  which profile answers.
+- Both lists gate every chat before routing; a route cannot widen them.
+
+A named profile does not get its own npub or connector. Route a sender's messages
+to a profile listed in `hermes:profiles` via `hermes:marmot/npubs` (a list of
+`profile=<npub>` or 64-char hex entries; ignored while `hermes:marmot/enabled` is
+false):
+
+```yaml
+hermes:marmot/npubs:
+    - alice=npub1...
+    - bob=npub1...
+```
+
+Or via the CLI:
+
+```sh
+pulumi config set --path 'hermes:marmot/npubs[0]' 'alice=npub1...'
+pulumi up
+```
+
+For a group chat that has no single sender npub, add a `chat_id` route directly in
+the default profile's `config.yaml`:
+
+```yaml
+gateway:
+    multiplex_profiles: true
+    profile_routes:
+        - name: alice-group
+          platform: marmot
+          chat_id: '<marmot-group-id-hex>'
+          profile: alice
+```
+
+Routes declared through `hermes:marmot/npubs` are named `profile-<name>` and updated
+on every start; any other entry in `gateway.profile_routes` is left untouched.
+Messages that match no route use `default`, and replies come from the shared
+account.
 
 After the first invite, save the group as the home channel, where cron and agent
 messages deliver:
@@ -239,9 +305,13 @@ pulumi config set hermes:marmot/homeChannel <group-id>
 pulumi up
 ```
 
-Enabling the connector on a profile that already exists needs
-`hermes:recreateConfig true`. A recreated group gets a new id; update
-`hermes:marmot/homeChannel` if that happens.
+`homeChannel` belongs to the launch profile. A named profile's outbound sends,
+cron jobs and webhook delivery must target a chat routed to that profile. A
+recreated group gets a new id; update `hermes:marmot/homeChannel` and every route
+that names it.
+
+Enabling the connector on an existing install needs `hermes:recreateConfig true`,
+which re-copies the seeded `config.yaml`.
 
 ## Image generation
 

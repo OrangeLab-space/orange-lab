@@ -62,16 +62,8 @@ seed_env_into "$SEED_PATH/forgejo.env" "$DATA_PATH/.env"
 seed_env_into "$SEED_PATH/api-server.env" "$DATA_PATH/.env"
 seed_env_into "$SEED_PATH/marmot.env" "$DATA_PATH/.env"
 
-# A profile reads only its own .env, so the key serving it over /p/<profile>/v1
-# is seeded there rather than in the default profile's file. A profile directory
-# that does not exist yet is skipped: creating one here would leave a half
-# profile behind instead of just waiting for the next start.
-for seed_file in "$SEED_PATH"/api-server-*.env; do
-    [ -f "$seed_file" ] || continue
-    profile=$(basename "$seed_file" .env)
-    profile=${profile#api-server-}
-    [ -d "$DATA_PATH/profiles/$profile" ] || continue
-    seed_env_into "$seed_file" "$DATA_PATH/profiles/$profile/.env"
-done
+# Named profiles are seeded by `seed-profiles`, which also creates them: their
+# `.env` belongs to that step so a profile created during this start gets its key
+# in the same run.
 
 chown -R "$USER_ID:$USER_ID" "$DATA_PATH/workspace" "$DATA_PATH/config.yaml" "$DATA_PATH/SOUL.md"

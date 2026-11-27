@@ -3,9 +3,6 @@ import * as pulumi from '@pulumi/pulumi';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The launch profile, whose connector home predates per-profile connectors. */
-export const DEFAULT_PROFILE = 'default';
-
 /**
  * The marmot gateway compares raw hex, so a config list becomes:
  *   " npub1abc… , , npub1def… ,"  ->  "<hex>,<hex>"
@@ -20,8 +17,6 @@ function accountIdList(appName: string, key: string): string | undefined {
 export interface MarmotArgs {
     /** Hermes app name; the `marmot/*` config keys are read from it. */
     appName: string;
-    /** Hermes profile this connector serves; every profile gets its own. */
-    profile: string;
     dataPath: string;
     image: pulumi.Input<string>;
     runtimeUserId: number;
@@ -33,39 +28,25 @@ export interface MarmotArgs {
  * alone. The binary is installed into the data volume, so a fresh volume needs
  * no manual step.
  *
- * The socket path must stay in step with `platforms.marmot` in config.yaml, and
- * inbound media is handed over through a shared emptyDir.
+ * One connector serves the whole application and belongs to the launch profile;
+ * messages reach named profiles through `gateway.profile_routes`. The socket
+ * path must stay in step with `platforms.marmot` in config.yaml, and inbound
+ * media is handed over through a shared emptyDir.
  */
 export class Marmot {
-    /** Connector home; must stay in step with `platforms.marmot` in config.yaml. */
-    readonly profile: string;
     readonly home: string;
     readonly socket: string;
     readonly bin: string;
-    /** Sidecar and volume names a profile other than the launch one can own. */
-    readonly sidecarName: string;
-    readonly mediaVolume: string;
+    readonly sidecarName = 'wn-agent';
+    readonly mediaVolume = 'marmot-media';
     /** Where the connector keeps decrypted media, shared with the gateway. */
-    readonly mediaPath: string;
+    readonly mediaPath = '/opt/marmot-media';
 
     constructor(private readonly args: MarmotArgs) {
-        this.profile = args.profile;
-        // The launch profile keeps the app name: its keypair is the one already
-        // invited into groups, and renaming the directory would orphan it.
-        const dir = args.profile === DEFAULT_PROFILE ? args.appName : args.profile;
-        this.home = `${args.dataPath}/marmot-agents/${dir}`;
+        // The home keeps the app name: its keypair is the shared account.
+        this.home = `${args.dataPath}/marmot-agents/${args.appName}`;
         this.socket = `${this.home}/dev/wn-agent.sock`;
         this.bin = `${args.dataPath}/.local/bin/wn-agent`;
-        this.sidecarName =
-            args.profile === DEFAULT_PROFILE ? 'wn-agent' : `wn-agent-${args.profile}`;
-        this.mediaVolume =
-            args.profile === DEFAULT_PROFILE
-                ? 'marmot-media'
-                : `marmot-media-${args.profile}`;
-        this.mediaPath =
-            args.profile === DEFAULT_PROFILE
-                ? '/opt/marmot-media'
-                : `/opt/marmot-media/${args.profile}`;
     }
 
     /**
@@ -139,8 +120,8 @@ export class Marmot {
     }
 
     /**
-     * The `platforms.marmot` block this profile's config needs: its own socket
-     * and media roots, so two profiles never share one relay connection.
+     * The `platforms.marmot` block the launch profile's config needs: the shared
+     * connector's socket and media roots.
      */
     configBlock(): Record<string, unknown> {
         return {

@@ -47,6 +47,52 @@ export class HermesInit {
     }
 
     /**
+     * Creates the profiles `hermes:profiles` declares and seeds what a fresh
+     * profile needs to answer in this deployment: the gateway key in its `.env`,
+     * the plugins and speech/image endpoints. It also re-applies the launch
+     * profile's routing on every start, because `config.yaml` is copied once and
+     * a route added later would otherwise never reach an existing install.
+     */
+    seedProfiles(args: {
+        /** Tab-separated `key<TAB>json` lines every named profile shares. */
+        profileConfig: pulumi.Input<string>;
+        /** Comma-separated profile names; empty leaves named profiles alone. */
+        profiles: string;
+        /** JSON list for the launch profile's `gateway.profile_routes`. */
+        routes: string;
+    }): InitContainerSpec {
+        const { dataPath, image, runtimeUserId, seedPath } = this.args;
+        return {
+            name: 'seed-profiles',
+            image,
+            command: ['bash', `${seedPath}/seed-profiles.sh`],
+            env: {
+                DATA_PATH: dataPath,
+                // The venv entry point, not `/opt/hermes/bin/hermes`: the wrapper
+                // drops to the runtime user, which cannot create a profile in a
+                // volume the permissions step has not chowned yet.
+                HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
+                PROFILE_CONFIG: args.profileConfig,
+                PROFILE_ROUTES: args.routes,
+                PROFILES: args.profiles,
+                PYTHON_BIN: '/opt/hermes/.venv/bin/python3',
+                SEED_PATH: seedPath,
+                USER_ID: String(runtimeUserId),
+            },
+            volumeMounts: [
+                { mountPath: dataPath },
+                { name: 'config', mountPath: seedPath, readOnly: true },
+            ],
+            // Each `hermes` call loads the agent runtime (~73 MiB); a new profile
+            // takes several of them, and a start with none takes two.
+            resources: {
+                requests: { cpu: '50m', memory: '96Mi' },
+                limits: { cpu: '1', memory: '512Mi' },
+            },
+        };
+    }
+
+    /**
      * Merges the seeded webhook routes into the volume. A route is the deploy's
      * to declare, so it has to reach an existing install on a plain `pulumi up` —
      * copying the file only when it is missing leaves an old route answering
