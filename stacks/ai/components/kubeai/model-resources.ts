@@ -245,13 +245,13 @@ function modelSpec(
         ...(definition.args ? { args: definition.args } : {}),
         engine: definition.engine,
         env: {
-            ...node.env,
             ...(isOllama
                 ? {
                       OLLAMA_CONTEXT_LENGTH: '8192',
                       OLLAMA_IGPU_ENABLE: '1',
                   }
                 : {}),
+            ...node.env,
         },
         features: ['TextGeneration'],
         ...(definition.image ? { image: definition.image } : {}),
