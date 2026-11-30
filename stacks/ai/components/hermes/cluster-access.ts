@@ -107,6 +107,11 @@ const rules: kubernetes.types.input.rbac.v1.PolicyRule[] = [
         verbs: ['get', 'list'],
     },
     {
+        apiGroups: ['kubeai.org'],
+        resources: ['models'],
+        verbs: read,
+    },
+    {
         apiGroups: ['longhorn.io'],
         resources: [
             'backups',
