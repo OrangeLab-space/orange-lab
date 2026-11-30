@@ -2,34 +2,14 @@ import { Application, config, createPassword } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
-import { createHash } from 'node:crypto';
+import { ClientAuth } from './client-auth';
+import { Dashboard } from './dashboard';
 import { ModelCostCatalog } from './model-catalog';
 import { ProviderModels } from './providers';
 import { VirtualModels } from './virtual-models';
 
 const chartRepo = 'oci://cr.agentgateway.dev/charts';
 const gatewayName = 'agentgateway-proxy';
-const uiPort = 15001;
-const uiProxyCaddyfile = `{
-    admin off
-}
-:${String(uiPort)} {
-    @ui path /ui /ui/*
-    handle @ui {
-        reverse_proxy 127.0.0.1:15000
-    }
-    @api path /api /api/*
-    handle @api {
-        reverse_proxy 127.0.0.1:15000
-    }
-    @configDump path /config_dump
-    handle @configDump {
-        reverse_proxy 127.0.0.1:15000
-    }
-    redir / /ui/ 302
-    respond 404
-}`;
-const uiProxyCaddyfileHash = createHash('sha256').update(uiProxyCaddyfile).digest('hex');
 
 interface AgentgatewayLinks {
     analytics: pulumi.Output<string>;
@@ -50,13 +30,9 @@ export interface AgentgatewayArgs {
 
 export class Agentgateway extends pulumi.ComponentResource {
     public readonly apiKeys: Record<string, pulumi.Output<string>>;
-
     public readonly apiUrl: pulumi.Output<string>;
-
     public readonly app: Application;
-
     public readonly links: AgentgatewayLinks;
-
     /** Credentials minted for `generatedProviderKeys`, for the hosting component. */
     public readonly providerApiKeys: Record<string, pulumi.Input<string>>;
 
@@ -70,15 +46,13 @@ export class Agentgateway extends pulumi.ComponentResource {
         this.assertTraefik();
         this.app = new Application(this, name, { oidc: { protectRoutes: true } });
 
-        const clients = config.requireCommaSeparated(name, 'clients');
-        this.apiKeys = this.createApiKeys(clients);
-        this.providerApiKeys = this.createProviderKeys(args.generatedProviderKeys ?? []);
-        const requestHeaders = this.parseRequestHeaders();
-
-        this.installCrds();
-        this.installController();
-        const uiConfig = this.createUiConfig();
         const namespace = this.app.metadata.namespace;
+        const auth = new ClientAuth(name, namespace, gatewayName, this);
+        this.apiKeys = auth.apiKeys;
+        this.providerApiKeys = this.createProviderKeys(args.generatedProviderKeys ?? []);
+
+        this.installCharts();
+        const dashboard = new Dashboard(name, namespace, gatewayName, this);
         const providers = new ProviderModels(
             name,
             namespace,
@@ -94,15 +68,16 @@ export class Agentgateway extends pulumi.ComponentResource {
             providers.specs,
         );
         const costCatalog = new ModelCostCatalog(name, namespace, this);
-        const gateway = this.createGateway(uiConfig, costCatalog);
+
+        const parametersName = this.createParameters(dashboard, costCatalog);
+        const gateway = this.createGateway(parametersName);
         const modelResources = providers.createModels(gateway);
         virtualModels.createResources(gateway, modelResources);
-        this.createApiKeyConfigMap(gateway, clients);
-        this.createPolicy(gateway, requestHeaders);
-        const ui = this.createDashboard(gateway);
+        auth.attach(gateway);
+        const ui = dashboard.createService(gateway);
 
-        this.apiUrl = pulumi.interpolate`http://${gatewayName}.${this.app.metadata.namespace}.svc.cluster.local/v1`;
-        this.links = this.createRoutes(ui);
+        this.apiUrl = pulumi.interpolate`http://${gatewayName}.${namespace}.svc.cluster.local/v1`;
+        this.links = this.createRoutes(ui, dashboard.port);
     }
 
     private assertTraefik(): void {
@@ -112,15 +87,6 @@ export class Agentgateway extends pulumi.ComponentResource {
         assert(
             provider === 'traefik',
             `${this.name}: requires orangelab:routingProvider traefik.`,
-        );
-    }
-
-    private createApiKeys(clients: string[]): Record<string, pulumi.Output<string>> {
-        return Object.fromEntries(
-            clients.map(client => [
-                client,
-                createPassword(this, `${this.name}-${client}-key`, { length: 40 }),
-            ]),
         );
     }
 
@@ -137,44 +103,11 @@ export class Agentgateway extends pulumi.ComponentResource {
         );
     }
 
-    /**
-     * Upstream request headers applied when the client does not send one. Some
-     * providers require a header for routing; OpenCode Go needs
-     * `x-opencode-session`, which agents send but plain chat clients do not.
-     */
-    private parseRequestHeaders(): Record<string, string> {
-        const raw = config.getObject(this.name, 'requestHeaders');
-        if (raw === undefined) return {};
-        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-            throw new Error(
-                `${this.name}:requestHeaders must map header names to values.`,
-            );
-        }
-        return Object.fromEntries(
-            Object.entries(raw as Record<string, unknown>).map(([header, value]) => {
-                if (!/^[a-z0-9-]+$/i.test(header)) {
-                    throw new Error(
-                        `${this.name}:requestHeaders has invalid header name '${header}'.`,
-                    );
-                }
-                if (typeof value !== 'string' || !value) {
-                    throw new Error(
-                        `${this.name}:requestHeaders.${header} must be a non-empty string.`,
-                    );
-                }
-                return [header, value];
-            }),
-        );
-    }
-
-    private installCrds() {
+    private installCharts(): void {
         this.app.addHelmChart(`${this.name}-crds`, {
             chart: 'agentgateway-crds',
             repo: chartRepo,
         });
-    }
-
-    private installController() {
         this.app.addHelmChart(
             this.name,
             {
@@ -188,31 +121,14 @@ export class Agentgateway extends pulumi.ComponentResource {
         );
     }
 
-    private createUiConfig(): kubernetes.core.v1.ConfigMap {
-        const name = `${this.name}-ui-proxy-${uiProxyCaddyfileHash.slice(0, 8)}`;
-        return new kubernetes.core.v1.ConfigMap(
-            name,
-            {
-                data: { Caddyfile: uiProxyCaddyfile },
-                metadata: {
-                    name,
-                    namespace: this.app.metadata.namespace,
-                },
-            },
-            { parent: this },
-        );
-    }
-
-    private createGateway(
-        uiConfig: kubernetes.core.v1.ConfigMap,
+    private createParameters(
+        dashboard: Dashboard,
         costCatalog: ModelCostCatalog,
-    ): kubernetes.apiextensions.CustomResource {
-        const namespace = this.app.metadata.namespace;
+    ): string {
         const parametersName = `${this.name}-parameters`;
-        const modelCatalog = costCatalog.modelCatalog;
-        const parametersDependsOn = [
+        const dependsOn = [
             ...this.app.helmReleases,
-            uiConfig,
+            dashboard.configMap,
             costCatalog.configMap,
         ].filter((resource): resource is NonNullable<typeof resource> =>
             Boolean(resource),
@@ -223,80 +139,16 @@ export class Agentgateway extends pulumi.ComponentResource {
             {
                 apiVersion: 'agentgateway.dev/v1alpha1',
                 kind: 'AgentgatewayParameters',
-                metadata: { name: parametersName, namespace },
+                metadata: {
+                    name: parametersName,
+                    namespace: this.app.metadata.namespace,
+                },
                 spec: {
+                    deployment: dashboard.deploymentOverlay(),
                     env: [{ name: 'UI_READ_ONLY', value: 'true' }],
-                    deployment: {
-                        spec: {
-                            template: {
-                                metadata: {
-                                    annotations: {
-                                        'orangelab/checksum-ui-proxy':
-                                            uiProxyCaddyfileHash,
-                                    },
-                                },
-                                spec: {
-                                    containers: [
-                                        {
-                                            env: [
-                                                {
-                                                    name: 'XDG_CONFIG_HOME',
-                                                    value: '/config',
-                                                },
-                                                { name: 'XDG_DATA_HOME', value: '/data' },
-                                            ],
-                                            image: 'caddy:2-alpine',
-                                            name: 'ui-proxy',
-                                            ports: [
-                                                { containerPort: uiPort, name: 'ui' },
-                                            ],
-                                            resources: {
-                                                limits: { memory: '64Mi' },
-                                                requests: { cpu: '10m', memory: '16Mi' },
-                                            },
-                                            securityContext: {
-                                                allowPrivilegeEscalation: false,
-                                                capabilities: {
-                                                    add: ['NET_BIND_SERVICE'],
-                                                    drop: ['ALL'],
-                                                },
-                                                readOnlyRootFilesystem: true,
-                                            },
-                                            volumeMounts: [
-                                                {
-                                                    mountPath: '/etc/caddy',
-                                                    name: 'ui-proxy-config',
-                                                    readOnly: true,
-                                                },
-                                                {
-                                                    mountPath: '/data',
-                                                    name: 'ui-proxy-data',
-                                                },
-                                                {
-                                                    mountPath: '/config',
-                                                    name: 'ui-proxy-config-dir',
-                                                },
-                                                {
-                                                    mountPath: '/tmp',
-                                                    name: 'ui-proxy-tmp',
-                                                },
-                                            ],
-                                        },
-                                    ],
-                                    volumes: [
-                                        {
-                                            configMap: { name: uiConfig.metadata.name },
-                                            name: 'ui-proxy-config',
-                                        },
-                                        { emptyDir: {}, name: 'ui-proxy-data' },
-                                        { emptyDir: {}, name: 'ui-proxy-config-dir' },
-                                        { emptyDir: {}, name: 'ui-proxy-tmp' },
-                                    ],
-                                },
-                            },
-                        },
-                    },
-                    ...(modelCatalog ? { modelCatalog } : {}),
+                    ...(costCatalog.modelCatalog
+                        ? { modelCatalog: costCatalog.modelCatalog }
+                        : {}),
                     rawConfig: {
                         config: {
                             database: {
@@ -304,26 +156,26 @@ export class Agentgateway extends pulumi.ComponentResource {
                             },
                         },
                         frontendPolicies: {
-                            accessLog: {
-                                database: { llm: 'full' },
-                            },
+                            accessLog: { database: { llm: 'full' } },
                         },
                     },
                     service: { spec: { type: 'ClusterIP' } },
                 },
             },
-            {
-                dependsOn: parametersDependsOn,
-                parent: this,
-            },
+            { dependsOn, parent: this },
         );
+        return parametersName;
+    }
 
+    private createGateway(
+        parametersName: string,
+    ): kubernetes.apiextensions.CustomResource {
         return new kubernetes.apiextensions.CustomResource(
             `${this.name}-gateway`,
             {
                 apiVersion: 'gateway.networking.k8s.io/v1',
                 kind: 'Gateway',
-                metadata: { name: gatewayName, namespace },
+                metadata: { name: gatewayName, namespace: this.app.metadata.namespace },
                 spec: {
                     gatewayClassName: 'agentgateway',
                     infrastructure: {
@@ -359,94 +211,10 @@ export class Agentgateway extends pulumi.ComponentResource {
         );
     }
 
-    private createApiKeyConfigMap(gateway: pulumi.Resource, clients: string[]): void {
-        const data = pulumi
-            .all(clients.map(client => this.apiKeys[client]))
-            .apply(values => {
-                const entries: Record<string, string> = {};
-                values.forEach((value, index) => {
-                    entries[clients[index]] = JSON.stringify({
-                        keyHash: `sha256:${createHash('sha256').update(value).digest('hex')}`,
-                        metadata: { user_id: clients[index] },
-                    });
-                });
-                return entries;
-            });
-
-        new kubernetes.core.v1.ConfigMap(
-            `${this.name}-api-keys`,
-            {
-                data,
-                metadata: {
-                    labels: { 'agentgateway.dev/apikey': 'true' },
-                    name: `${this.name}-api-keys`,
-                    namespace: this.app.metadata.namespace,
-                },
-            },
-            { dependsOn: [gateway], parent: this },
-        );
-    }
-
-    private createPolicy(
-        gateway: pulumi.Resource,
-        requestHeaders: Record<string, string>,
-    ): void {
-        const headers = Object.entries(requestHeaders).map(([name, value]) => ({
-            name,
-            value: `default(request.headers["${name}"], ${celString(value)})`,
-        }));
-        new kubernetes.apiextensions.CustomResource(
-            `${this.name}-policy`,
-            {
-                apiVersion: 'agentgateway.dev/v1alpha1',
-                kind: 'AgentgatewayPolicy',
-                metadata: {
-                    name: `${this.name}-api`,
-                    namespace: this.app.metadata.namespace,
-                },
-                spec: {
-                    targetRefs: [
-                        {
-                            group: 'gateway.networking.k8s.io',
-                            kind: 'Gateway',
-                            name: gatewayName,
-                        },
-                    ],
-                    traffic: {
-                        apiKeyAuthentication: {
-                            configMapSelector: {
-                                matchLabels: { 'agentgateway.dev/apikey': 'true' },
-                            },
-                            mode: 'Strict',
-                        },
-                        ...(headers.length > 0
-                            ? { transformation: { request: { set: headers } } }
-                            : {}),
-                    },
-                },
-            },
-            { dependsOn: [gateway], parent: this },
-        );
-    }
-
-    private createDashboard(gateway: pulumi.Resource): kubernetes.core.v1.Service {
-        return new kubernetes.core.v1.Service(
-            `${this.name}-ui`,
-            {
-                metadata: {
-                    name: `${this.name}-ui`,
-                    namespace: this.app.metadata.namespace,
-                },
-                spec: {
-                    ports: [{ name: 'ui', port: uiPort, targetPort: uiPort }],
-                    selector: { 'gateway.networking.k8s.io/gateway-name': gatewayName },
-                },
-            },
-            { dependsOn: [gateway], parent: this },
-        );
-    }
-
-    private createRoutes(ui: kubernetes.core.v1.Service): AgentgatewayLinks {
+    private createRoutes(
+        ui: kubernetes.core.v1.Service,
+        uiPort: number,
+    ): AgentgatewayLinks {
         const apiEndpoint = this.app.network.getHttpEndpointInfo(
             config.require(this.name, 'hostname-llm'),
         );
@@ -477,9 +245,4 @@ export class Agentgateway extends pulumi.ComponentResource {
             logs: pulumi.interpolate`${uiEndpoint.url}/ui/llm/logs`,
         };
     }
-}
-
-/** Quotes a value for use as a CEL string literal. */
-function celString(value: string): string {
-    return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 }
