@@ -212,6 +212,9 @@ export class Network {
             hostname,
             middlewareName: this.routeMiddlewareName,
             public: this.publiclyExposed,
+            forceHttp1: httpPorts.some(
+                p => p.exposure === 'public' && p.forceHttp1 === true,
+            ),
             apexDomain: spec.apexDomain,
         });
     }

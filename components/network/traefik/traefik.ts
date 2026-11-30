@@ -143,6 +143,10 @@ export class Traefik extends pulumi.ComponentResource {
                     },
                     priorityClassName: 'system-cluster-critical',
                     providers: {
+                        // Headscale's HTTP/1.1 IngressRoute lives here and references its app namespace.
+                        kubernetesCRD: {
+                            allowCrossNamespace: true,
+                        },
                         kubernetesGateway: {
                             enabled: true,
                             experimentalChannel: true,
@@ -201,12 +205,7 @@ export class Traefik extends pulumi.ComponentResource {
         );
     }
 
-    /**
-     * Gateway for internet-facing routes, separate from the chart-managed
-     * gateway. Routes may only attach from namespaces labelled
-     * `orangelab.space/public`, so an application cannot become publicly
-     * reachable by accident.
-     */
+    /** Public gateway; routes attach only from `orangelab.space/public` namespaces. */
     private createPublicGateway() {
         new kubernetes.apiextensions.CustomResource(
             `${this.name}-gateway-public`,

@@ -13,17 +13,7 @@ export interface HeadscaleArgs {
     oidc?: OidcProviderSettings;
 }
 
-/**
- * Self-hosted Tailscale control plane.
- *
- * Replaces the hosted Tailscale coordination server: nodes and clients get their
- * addresses, keys and policy from this instance, and users authenticate through
- * the stack's own OIDC provider instead of Google/Microsoft/GitHub.
- *
- * Reached through the routing provider like any other app, so TLS termination
- * and the public/private split are handled by Traefik rather than here. Headscale
- * speaks plain HTTP on its ClusterIP Service.
- */
+/** Self-hosted Tailscale control plane, served as plain HTTP behind the routing provider. */
 export class Headscale extends pulumi.ComponentResource {
     public readonly app: Application;
     private readonly oidc?: OidcAuthConfig;
@@ -50,17 +40,12 @@ export class Headscale extends pulumi.ComponentResource {
 
         this.app = new Application(this, name, {
             oidc: args.oidc,
-            // Traefik sanitizes X-Forwarded-* and X-Real-IP from untrusted
-            // peers but forwards True-Client-IP untouched, and Headscale reads
-            // that header first. Removing it forces the client address to come
-            // from a header the proxy controls.
+            // Traefik forwards True-Client-IP unchecked; Headscale reads it first.
             routeRequestHeaders: { 'True-Client-IP': '' },
         }).addStorage();
         const httpEndpointInfo = this.app.network.getHttpEndpointInfo();
 
-        // Without an identity provider Headscale falls back to its own local
-        // users, created with `headscale users create`; the documented setup
-        // uses Pocket ID.
+        // No OIDC means Headscale's own local users, created with `headscale users create`.
         this.oidc = this.app.oidc;
 
         this.app.addConfigVolume({
@@ -80,12 +65,7 @@ export class Headscale extends pulumi.ComponentResource {
             regionId: config.requireNumber(this.name, 'derp/regionId'),
             regionCode: config.require(this.name, 'derp/regionCode'),
             fallback: config.requireBoolean(this.name, 'derp/fallback'),
-            // The relay's public address. Clients probe a DERP region over
-            // UDP before selecting it, and given only a hostname they measure
-            // the relay and then decline to use it. Required rather than
-            // defaulted: an installation-specific address is not a sensible
-            // library default, and a missing one fails silently as a relay
-            // that is measured but never selected.
+            // DERP regions need a public IP; a hostname alone is measured then declined.
             externalIp: derpEnabled
                 ? config.require(this.name, 'derp/externalIp')
                 : undefined,
@@ -99,14 +79,11 @@ export class Headscale extends pulumi.ComponentResource {
         };
 
         this.app.addDeployment({
+            // Noise control handshakes need HTTP/1.1, not h2 framing, on the public route.
             ports: this.derp.enabled
                 ? [
-                      { name: 'http', port: 8080, exposure: 'public' },
-                      // STUN is raw UDP and no reverse proxy carries it, so it
-                      // goes straight out through a LoadBalancer port.
-                      // `exposure: 'public'` publishes it at
-                      // `<stunPort> + 10000` for the router forward; see
-                      // headscale.md.
+                      { name: 'http', port: 8080, exposure: 'public', forceHttp1: true },
+                      // STUN is raw UDP: no proxy carries it, so it uses a LoadBalancer port.
                       {
                           name: 'stun',
                           port: this.derp.stunPort,
@@ -114,11 +91,8 @@ export class Headscale extends pulumi.ComponentResource {
                           exposure: 'public',
                       },
                   ]
-                : [{ name: 'http', port: 8080, exposure: 'public' }],
-            // The STUN hostPort is opened by the cluster's own load balancer,
-            // which only runs on nodes carrying this label. Staying on such a
-            // node keeps the relay reachable; without it the pod would come up
-            // healthy and silently answer no STUN requests at all.
+                : [{ name: 'http', port: 8080, exposure: 'public', forceHttp1: true }],
+            // ServiceLB only opens hostPorts on labelled nodes; see spec/headscale.md.
             nodeSelector: this.derp.enabled
                 ? { 'svccontroller.k3s.cattle.io/enablelb': 'true' }
                 : undefined,
@@ -136,17 +110,7 @@ export class Headscale extends pulumi.ComponentResource {
             },
         });
 
-        // Headplane is served at `/admin` on a hostname of its own. Headscale's
-        // hostname is where it used to live, and that name resolves to a WAN
-        // address, so anyone following an old link lands here — on a host with
-        // nothing at that path. Send them to the admin UI's real address.
-        //
-        // This lives in the Headscale component rather than the Headplane one
-        // because the route has to sit in this namespace: the public Gateway
-        // only accepts routes from namespaces opted into public routing, and
-        // Headplane's is deliberately not.
-        //
-        // Temporary, not permanent — it disappears with Headplane.
+        // Redirect legacy /admin links from the tailnet to Headplane.
         if (config.isEnabled('headplane')) {
             const headplaneUrl = pulumi
                 .all([
@@ -159,21 +123,11 @@ export class Headscale extends pulumi.ComponentResource {
                 path: '/admin',
                 to: headplaneUrl,
                 permanent: false,
-                // Headscale's hostname carries an explicit WAN-IP record, so a
-                // private-only route here would never be reached — not even
-                // from the mesh. Visitors from outside are sent to a hostname
-                // they cannot resolve, which is the intended outcome: the admin
-                // UI is not for them.
-                public: true,
             });
         }
     }
 
-    /**
-     * Headscale's config names the OIDC issuer, which comes from the security
-     * module. Resolving the Outputs here keeps the document renderer pure and
-     * turns a missing issuer into a failed deploy rather than a broken file.
-     */
+    /** Resolves OIDC Outputs before rendering so a missing issuer fails the deploy. */
     private createConfig(serverUrl: pulumi.Input<string>): pulumi.Output<string> {
         const render = (
             url: string,

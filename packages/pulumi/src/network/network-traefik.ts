@@ -13,10 +13,7 @@ import {
 } from '../types';
 import { createRouteMiddleware } from './traefik-middlewares';
 
-/**
- * Public LoadBalancer ports are published at `<port> + publicPortOffset`, so a
- * port keeps its own number for private reach.
- */
+/** Public LoadBalancer ports are offset, leaving the port's own number private. */
 const publicPortOffset = 10000;
 
 /** Gateway serving routes within the tailnet. */
@@ -79,10 +76,7 @@ export class TraefikNetwork implements RoutingProvider {
         return { type: 'LoadBalancer' };
     }
 
-    createHttpRoute(
-        spec: HttpRouteSpec,
-        opts?: pulumi.CustomResourceOptions,
-    ): void {
+    createHttpRoute(spec: HttpRouteSpec, opts?: pulumi.CustomResourceOptions): void {
         const metadata = this.args.metadata.get({ component: spec.componentName });
         if (spec.serviceKind === 'TraefikService') {
             new kubernetes.apiextensions.CustomResource(
@@ -182,9 +176,7 @@ export class TraefikNetwork implements RoutingProvider {
         opts?: pulumi.CustomResourceOptions,
     ): void {
         const metadata = this.args.metadata.get({ component: spec.componentName });
-        // Gateway API expresses the target as separate fields, so the caller's
-        // single URL has to be taken apart. Done inside `apply` because the
-        // target may be an Output resolved from config.
+        // Gateway API splits the target into fields; the URL may be an Output.
         const target = pulumi.output(spec.to).apply(url => {
             const parsed = new URL(url);
             return {
@@ -222,8 +214,7 @@ export class TraefikNetwork implements RoutingProvider {
                                             type: 'ReplaceFullPath',
                                             replaceFullPath: target.path,
                                         },
-                                        statusCode:
-                                            spec.permanent === false ? 302 : 301,
+                                        statusCode: spec.permanent === false ? 302 : 301,
                                     },
                                 },
                             ],
@@ -242,6 +233,7 @@ export class TraefikNetwork implements RoutingProvider {
         hostname: string;
         middlewareName?: string;
         public?: boolean;
+        forceHttp1?: boolean;
         apexDomain?: boolean;
     }): void {
         params.httpPorts.forEach(portSpec => {
@@ -264,24 +256,30 @@ export class TraefikNetwork implements RoutingProvider {
                 middlewareName: params.middlewareName,
             });
             if (params.public && portSpec.exposure === 'public') {
-                this.createHttpBackendRoute({
-                    hostnames,
-                    componentName: `${portComponentName}-public`,
-                    serviceName: params.serviceName,
-                    servicePort: portSpec.port,
-                    middlewareName: params.middlewareName,
-                    parentRef: publicGatewayRef,
-                });
+                if (params.forceHttp1) {
+                    this.createHttp1PublicRoute({
+                        hostnames,
+                        componentName: `${portComponentName}-public`,
+                        serviceName: params.serviceName,
+                        servicePort: portSpec.port,
+                        middlewareName: params.middlewareName,
+                    });
+                } else {
+                    this.createHttpBackendRoute({
+                        hostnames,
+                        componentName: `${portComponentName}-public`,
+                        serviceName: params.serviceName,
+                        servicePort: portSpec.port,
+                        middlewareName: params.middlewareName,
+                        parentRef: publicGatewayRef,
+                    });
+                }
             }
         });
         this.exportHttpEndpoints(params);
     }
 
-    /**
-     * Creates an HTTPRoute for one set of hostnames. `hostnames` already contains
-     * the resolved name, so the same route can serve an app's own name alongside
-     * any additional ones.
-     */
+    /** Hostnames arrive resolved, so one route can serve several names. */
     private createHttpBackendRoute(params: {
         hostnames: pulumi.Input<pulumi.Input<string>[]>;
         componentName: string;
@@ -324,6 +322,82 @@ export class TraefikNetwork implements RoutingProvider {
                             ],
                         },
                     ],
+                },
+            },
+            this.opts,
+        );
+    }
+
+    /**
+     * HTTP/1.1-only public route. IngressRoute because HTTPRoutes cannot carry
+     * TLS options; it lives here for the cert secret and reaches into the app namespace.
+     */
+    private createHttp1PublicRoute(params: {
+        hostnames: pulumi.Input<string>[];
+        componentName: string;
+        serviceName: pulumi.Input<string>;
+        servicePort: number;
+        middlewareName?: string;
+    }): void {
+        const metadata = this.args.metadata.get({ component: params.componentName });
+        const tlsOptionName = `${metadata.name}-http1`;
+        new kubernetes.apiextensions.CustomResource(
+            `${metadata.name}-http1-tlsoption`,
+            {
+                apiVersion: 'traefik.io/v1alpha1',
+                kind: 'TLSOption',
+                metadata: { ...metadata, name: tlsOptionName },
+                spec: { alpnProtocols: ['http/1.1'] },
+            },
+            this.opts,
+        );
+        const match = pulumi
+            .all(params.hostnames)
+            .apply(hostnames =>
+                hostnames.map(hostname => `Host(\`${hostname}\`)`).join(' || '),
+            );
+        new kubernetes.apiextensions.CustomResource(
+            `${metadata.name}-http1-ingressroute`,
+            {
+                apiVersion: 'traefik.io/v1alpha1',
+                kind: 'IngressRoute',
+                metadata: {
+                    ...metadata,
+                    name: `${metadata.name}-http1`,
+                    namespace: 'traefik',
+                },
+                spec: {
+                    entryPoints: ['publicwebsecure'],
+                    routes: [
+                        {
+                            match,
+                            kind: 'Rule',
+                            ...(params.middlewareName
+                                ? {
+                                      middlewares: [
+                                          {
+                                              name: params.middlewareName,
+                                              namespace: metadata.namespace,
+                                          },
+                                      ],
+                                  }
+                                : {}),
+                            services: [
+                                {
+                                    name: params.serviceName,
+                                    namespace: metadata.namespace,
+                                    port: params.servicePort,
+                                },
+                            ],
+                        },
+                    ],
+                    tls: {
+                        secretName: pulumi.interpolate`${this.customDomain}-tls`,
+                        options: {
+                            name: tlsOptionName,
+                            namespace: metadata.namespace,
+                        },
+                    },
                 },
             },
             this.opts,
@@ -422,11 +496,7 @@ export class TraefikNetwork implements RoutingProvider {
         });
     }
 
-    /**
-     * A LoadBalancer Service for a component's TCP/UDP ports. Public ports are
-     * published on `<port> + publicPortOffset`, leaving the port's own number
-     * for private reach.
-     */
+    /** Public ports are published at `<port> + publicPortOffset`. */
     private createLoadBalancer(params: {
         component?: string;
         ports: ServicePort[];
@@ -505,9 +575,7 @@ export class TraefikNetwork implements RoutingProvider {
                 portName: port.name,
             });
             const isPublic = params.publicPorts.includes(port);
-            const bucket = isPublic
-                ? this.publicEndpoints
-                : this.privateEndpoints;
+            const bucket = isPublic ? this.publicEndpoints : this.privateEndpoints;
             bucket[key] =
                 port.protocol === 'tls'
                     ? pulumi.interpolate`${params.hostname}:3443`
@@ -533,7 +601,9 @@ export class TraefikNetwork implements RoutingProvider {
 
         return resolveInherited({
             settingName: 'customDomain',
-            coreValue: coreStack.outputs.config?.apply(coreConfig => coreConfig?.customDomain),
+            coreValue: coreStack.outputs.config?.apply(
+                coreConfig => coreConfig?.customDomain,
+            ),
         });
     }
 }

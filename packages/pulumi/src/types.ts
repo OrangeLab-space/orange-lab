@@ -38,6 +38,8 @@ export interface ServicePort {
      *   routing provider.
      */
     exposure?: 'internal' | 'private' | 'public';
+    /** Pin the public route to HTTP/1.1 ALPN for handshakes needing a raw stream. */
+    forceHttp1?: boolean;
 }
 
 export interface VolumeMount {
@@ -504,6 +506,8 @@ export interface RoutingProvider {
         middlewareName?: string;
         /** Also create a route on the public gateway. */
         public?: boolean;
+        /** Serve the public route over HTTP/1.1 only (ALPN pinned). */
+        forceHttp1?: boolean;
         /** Also serve the bare custom domain alongside `hostname`. */
         apexDomain?: boolean;
     }) => void;

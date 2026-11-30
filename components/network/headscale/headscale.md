@@ -119,7 +119,10 @@ the pod:
 ```
 
 [Headplane](../headplane/headplane.md) is a web UI for the same API. It is
-mesh-only, on its own hostname.
+mesh-only, on its own hostname. Legacy `/admin` links on Headscale's hostname
+redirect to it from inside the tailnet only. That redirect is deliberately not
+published on the public gateway: Headscale's public hostname needs a single TLS
+option so Traefik can pin ALPN to HTTP/1.1 for the control protocol.
 
 ## Server reboots
 
