@@ -75,6 +75,19 @@ fallback; the component still accepts a stack-config object override. Add `yaml`
 to the stack's dependencies when using this. A stack override replaces the whole
 project default — there is no deep merge.
 
+### Dotted key names
+
+A dot in the key name is a path separator. Quote the segment with bracket syntax
+for set, get and rm:
+
+```sh
+pulumi config set --path 'kubeai:modelDefinitions["qwen3.8"].minReplicas' 0
+pulumi config rm --path 'kubeai:modelDefinitions["qwen3.8"]'
+```
+
+`pulumi config set` has no `--json` flag. Set a map field-by-field or a list by
+index through `--path`.
+
 ## Targeted updates
 
 When the working tree or stack contains another workstream's changes, update only

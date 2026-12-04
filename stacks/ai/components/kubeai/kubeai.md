@@ -13,7 +13,7 @@ KubeAI provides OpenAI-compatible API to Ollama, llama.cpp, and vLLM. It allows 
 
 It's generally more useful for dedicated GPU clusters or when using an agent deployed with cloud providers. It supports the vLLM engine as an alternative to Ollama; it's faster but also uses more VRAM.
 
-Models run continuously (`minReplicas: 1`). Longhorn volumes are not used; per-node models live on the host path in `kubeai:modelStoragePath`.
+Models run continuously (`minReplicas: 1`). Longhorn volumes are not used; per-node models live on the host path in `kubeai:modelStoragePath`. Operational notes (loader deadline, cached blobs, nominal `storageSize`) are in [`spec/kubeai.md`](../../spec/kubeai.md).
 
 Make sure nothing else is loaded into GPU memory (`nvidia-smi`), otherwise the model pods will likely fail to start.
 
@@ -37,6 +37,11 @@ pulumi config set --path 'kubeai:modelNodes.<node>.env.HCC_AMDGPU_TARGETS' gfx11
 ```
 
 Then define the models. Ollama models are pulled into the node's volume before the model starts; llama.cpp and vLLM models download from `url` instead:
+
+```sh
+# pull Job deadline, default 2h; raise for large models on slow links
+pulumi config set kubeai:modelLoaderDeadlineSeconds 21600
+```
 
 ```sh
 pulumi config set --path 'kubeai:modelDefinitions.<model>.node' <node>
