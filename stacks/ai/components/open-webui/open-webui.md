@@ -36,22 +36,13 @@ Model backends are connected by the stack when the matching component is enabled
 
 ### Image generation
 
-[ComfyUI](../comfyui/comfyui.md) is connected automatically when it is enabled.
+[ComfyUI](../comfyui/comfyui.md) is wired up automatically when enabled, so chat
+image generation works with no further setup.
 
 ```sh
 pulumi config set comfyui:enabled true
 pulumi up
 ```
-
-ComfyUI runs the model file selected with `comfyui:modelFile`
-(`components/comfyui/models/flux2-klein-4b.json` by default). The model comes
-from that file, which ComfyUI downloads on first start, so chat image generation
-works without further setup and the model field needs no selection.
-
-Other models, such as Flux, Qwen-Image or an SD 1.5/SDXL checkpoint, need their
-own workflow and node mapping in **Admin Settings → Images**; see
-[ComfyUI](../comfyui/comfyui.md#models-and-workflows). Persistent config must be
-enabled for a custom workflow to survive a restart.
 
 Image editing is a separate engine and is not configured by the stack. It needs
 a ComfyUI edit workflow (image input, or an instruction model such as

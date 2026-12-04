@@ -18,7 +18,7 @@ pulumi config set comfyui:requiredNodeLabel kubernetes.io/hostname=<gpu-node>
 pulumi up
 ```
 
-The first start downloads Flux.2 Klein 4B (~16 GB) so image generation works
+The first start downloads Z-Image Turbo (~15 GB) so image generation works
 immediately; later starts reuse the files. [Open WebUI](../open-webui/open-webui.md)
 connects to ComfyUI automatically when both are enabled.
 
@@ -75,12 +75,12 @@ A model file (JSON) describes everything for one model: the files to download,
 the model name Open WebUI passes in, the node mapping and the ComfyUI API
 workflow. Bundled examples live in `components/comfyui/models/`:
 
-| File                            | Model                                     | Steps |
-| ------------------------------- | ----------------------------------------- | ----- |
-| `flux2-klein-4b.json` (default) | `flux-2-klein-4b.safetensors`             | 4     |
-| `z-image-turbo.json`            | `z_image_turbo_int8_convrot.safetensors`  | 8     |
-| `qwen-image-2.1.json`           | `qwen_image_2.1_int8_convrot.safetensors` | 25    |
-| `flux1-dev.json`                | `flux1-dev-fp8.safetensors`               | 20    |
+| File                           | Model                                     | Steps |
+| ------------------------------ | ----------------------------------------- | ----- |
+| `z-image-turbo.json` (default) | `z_image_turbo_int8_convrot.safetensors`  | 8     |
+| `flux2-klein-4b.json`          | `flux-2-klein-4b.safetensors`             | 4     |
+| `qwen-image-2.1.json`          | `qwen_image_2.1_int8_convrot.safetensors` | 25    |
+| `flux1-dev.json`               | `flux1-dev-fp8.safetensors`               | 20    |
 
 `comfyui:modelFile` points at one of them. Its files are downloaded on first
 start into the node-local cache; files that already exist are skipped.
@@ -131,7 +131,7 @@ Replace the model file; models already in `/srv/comfyui-models` are not
 downloaded again:
 
 ```sh
-pulumi config set comfyui:modelFile components/comfyui/models/z-image-turbo.json
+pulumi config set comfyui:modelFile components/comfyui/models/flux2-klein-4b.json
 ```
 
 Set it to `''` to leave the workflow and model to Open WebUI's admin UI. That
@@ -167,7 +167,7 @@ file that references them.
   `diffusion_models/qwen_image_2.1_int8_convrot.safetensors`,
   `text_encoders/qwen3vl_8b_int8_convrot.safetensors`,
   `vae/qwen_image_2.1_vae_bf16.safetensors`.
-- **Flux.2 Klein 4B** (default, ~16 GB) from `Comfy-Org/Flux-2-Klein-4B`:
+- **Flux.2 Klein 4B** (~16 GB) from `Comfy-Org/Flux-2-Klein-4B`:
   `split_files/diffusion_models/flux-2-klein-4b.safetensors`,
   `split_files/text_encoders/qwen_3_4b.safetensors`,
   `split_files/vae/flux2-vae.safetensors`. Four steps at cfg 1.
@@ -175,7 +175,7 @@ file that references them.
   `flux1-dev-fp8.safetensors`, an all-in-one checkpoint that loads with
   **Load Checkpoint**. Needs `cliArgs: --fp8_e4m3fn-unet` on 32 GB GPUs; 20 steps
   take minutes on integrated graphics.
-- **Z-Image Turbo** (int8, ~15 GB) from `Comfy-Org/Z-Image-Turbo`:
+- **Z-Image Turbo** (default, int8, ~15 GB) from `Comfy-Org/Z-Image-Turbo`:
   `split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors`,
   `split_files/text_encoders/qwen_3_4b.safetensors`,
   `split_files/vae/ae.safetensors`. Eight steps at cfg 1.
@@ -188,7 +188,7 @@ on start.
 When Open WebUI is enabled, ComfyUI is its image generation backend; Hermes runs
 the same model file when both are enabled. Open WebUI runs the model file
 selected with `comfyui:modelFile`
-(`components/comfyui/models/flux2-klein-4b.json` by default), at 1024x1024, 4
+(`components/comfyui/models/z-image-turbo.json` by default), at 1024x1024, 8
 steps and cfg 1.
 
 Other models need their own model file, set with `comfyui:modelFile`. See

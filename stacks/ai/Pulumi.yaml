@@ -100,9 +100,9 @@ config:
     # Model bundle Open WebUI runs: a JSON file with the ComfyUI API workflow,
     # model name, node mapping and files to download. Bundled examples live in
     # components/comfyui/models; relative paths resolve from stacks/ai.
-    comfyui:modelFile: components/comfyui/models/flux2-klein-4b.json
+    comfyui:modelFile: components/comfyui/models/z-image-turbo.json
     # Other bundled models: replace the line above with one of these.
-    #   z-image-turbo.json     Z-Image Turbo, 8 steps, ~41s warm
+    #   flux2-klein-4b.json    Flux.2 Klein 4B, 4 steps, ~30s warm
     #   qwen-image-2.1.json    Qwen-Image 2.1, 25 steps, stronger text rendering
     #   flux1-dev.json         Flux.1 dev fp8, 20 steps, minutes on integrated
     #                          GPUs; also set comfyui:cliArgs to --fp8_e4m3fn-unet
