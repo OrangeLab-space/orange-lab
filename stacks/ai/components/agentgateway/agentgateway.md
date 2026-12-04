@@ -97,10 +97,10 @@ agentgateway:virtualModels:
             - model: opencode/deepseek-v4.1-flash
     model/private:
         targets:
-            - model: kubeai/gemma4
+            - model: kubeai/qwen4
 ```
 
-`model/default` and `model/coding` point at DeepSeek; `model/private` points at the local Gemma model so requests stay on the cluster. The default strategy is `failover`; add `priority` to order fallback targets or `weight` for a `weighted` split. Virtual models must be public and cannot set their own policies. Set the structure with `pulumi config set --path` or in your stack file.
+`model/default` and `model/coding` point at DeepSeek; `model/private` points at the local qwen4 model so requests stay on the cluster. The default strategy is `failover`; add `priority` to order fallback targets or `weight` for a `weighted` split. Virtual models must be public and cannot set their own policies. Set the structure with `pulumi config set --path` or in your stack file.
 
 ## Virtual keys
 

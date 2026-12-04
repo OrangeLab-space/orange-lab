@@ -68,6 +68,10 @@ export class KubeAi extends pulumi.ComponentResource {
         });
 
         const storagePath = config.require(name, 'modelStoragePath');
+        const modelLoaderDeadlineSeconds = config.requireNumber(
+            name,
+            'modelLoaderDeadlineSeconds',
+        );
         const resourceArgs = {
             appName: name,
             namespace: this.app.metadata.namespace,
@@ -82,6 +86,7 @@ export class KubeAi extends pulumi.ComponentResource {
         const dependsOn = [...this.app.helmReleases];
         const loaders = createModelLoaders({
             ...resourceArgs,
+            deadlineSeconds: modelLoaderDeadlineSeconds,
             definitions,
             dependsOn,
             nodes,

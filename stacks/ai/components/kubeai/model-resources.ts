@@ -19,6 +19,7 @@ interface ModelVolumeArgs {
 
 interface ModelLoaderArgs {
     appName: string;
+    deadlineSeconds: number;
     definitions: ModelDefinition[];
     dependsOn: pulumi.Resource[];
     namespace: pulumi.Input<string>;
@@ -117,9 +118,14 @@ function createModelLoaderJob(
     return new kubernetes.batch.v1.Job(
         name,
         {
-            metadata: { name, namespace: args.namespace },
+            metadata: {
+                // A failed pull is terminal; the next update replaces the Job.
+                annotations: { 'pulumi.com/replaceUnready': 'true' },
+                name,
+                namespace: args.namespace,
+            },
             spec: {
-                activeDeadlineSeconds: 7200,
+                activeDeadlineSeconds: args.deadlineSeconds,
                 backoffLimit: 2,
                 template: { spec: loaderPodSpec(args, node, sources, image) },
             },

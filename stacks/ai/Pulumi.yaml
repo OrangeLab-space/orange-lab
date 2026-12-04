@@ -32,8 +32,10 @@ config:
     ollama:OLLAMA_CONTEXT_LENGTH: '8192'
     # ollama:OLLAMA_FLASH_ATTENTION: 'true'
     # ollama:OLLAMA_KV_CACHE_TYPE: 'q8_0' # f16, q8_0, q4_0
+    #
     # Enable if ollama drops integrated GPU (iGPU). Set to "1" to use iGPU
     # ollama:OLLAMA_IGPU_ENABLE: "1"
+    #
     # Deploys to any node with selected GPU if requiredNodeLabel NOT specified
     # ollama:requiredNodeLabel: kubernetes.io/hostname=<host>
     #
@@ -50,19 +52,21 @@ config:
     # gateway mints its credential, exported in apps.hermes.apiServerKey.
     # Cost rates per model for analytics; see components/agentgateway/agentgateway.md
     # agentgateway:modelCosts: map of providers/models/rates
+    #
     # Virtual models: map name to {strategy, targets: [{model, priority|weight}]};
     # the name is the client-facing model id, so it may contain '/'.
     # agentgateway:virtualModels: see components/agentgateway/agentgateway.md
+    #
     # Upstream request headers, used only when the client sends none; a client
     # value wins. OpenCode Go models need x-opencode-session from non-agent clients.
     # agentgateway:requestHeaders: map of header name to value
+    #
     # Virtual keys generated per client, exposed in apps.agentgateway.apiKeys
     agentgateway:clients: default
     # agentgateway:auth: pocket
     # agentgateway:auth/clientId: CLIENT_ID
     # agentgateway:auth/clientSecret: CLIENT_SECRET
-    # agentgateway:auth/allowedGroups: admin
-    # agentgateway:network/public: false
+    agentgateway:auth/allowedGroups: admin
 
     speaches:enabled: false
     speaches:sttModel: Systran/faster-whisper-base
@@ -89,6 +93,7 @@ config:
     comfyui:gpu: nvidia
     # Extra ComfyUI CLI args, e.g. --lowvram on small GPUs.
     # comfyui:cliArgs: '--lowvram'
+    #
     # AMD only: override the ROCm chipset when it is not detected.
     # comfyui:HSA_OVERRIDE_GFX_VERSION: '11.5.0'
     #
@@ -133,17 +138,22 @@ config:
     kubeai:hostname: kubeai
     # Per-node model PVCs, separate from the Ollama volume
     kubeai:modelStoragePath: /srv/kubeai-models
+    # Model loader Job deadline in seconds. Raise it in the stack config for a
+    # large model on a slow link; Ollama resumes partial downloads on retry.
+    kubeai:modelLoaderDeadlineSeconds: 7200
+    # kubeai:huggingfaceToken: TOKEN
+    #
     # Per-node model hosts: required GPU type, storage size and GPU env; see components/kubeai/kubeai.md
     # kubeai:modelNodes:
     #     <node>: {gpu: amd, storageSize: 50Gi, env: {HSA_OVERRIDE_GFX_VERSION: '11.0.0'}}
-    # kubeai:huggingfaceToken: TOKEN
+    #
     # Model server images per engine and GPU. This is a YAML block string because
     # Pulumi project config does not accept object values. Overrides replace the
     # whole map: copy these entries and add yours. See components/kubeai/kubeai.md.
     kubeai:images: |
         ollama:
-            amd: ollama/ollama:0.40.12-rocm
-            nvidia: ollama/ollama:0.40.12
+            amd: ollama/ollama:0.40.21-rocm
+            nvidia: ollama/ollama:0.40.21
 
     invokeai:enabled: false
     invokeai:hostname: 'invokeai'
@@ -178,10 +188,12 @@ config:
     hermes:ghVersion: 2.103.3
     # Fine-grained PAT for gh and git; read-only Contents is enough to start.
     # hermes:GITHUB_TOKEN: <token>
+    #
     # Token for the self-hosted forge, so the agent can push a branch and open a
     # PR there instead of asking a human to carry a patch. write:repository on
     # the repositories it works in is enough; it needs no admin rights.
     # hermes:FORGEJO_TOKEN: <token>
+    #
     # The forge account the agent posts as: the seeded webhook route drops its own
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
@@ -193,9 +205,9 @@ config:
     # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
     # entry (see components/hermes/hermes.md).
     # hermes:profiles: alice,bob
+    #
     # White Noise (Marmot/Nostr) connector as a sidecar; one account serves the
-    # whole application, owned by the default profile. The platform config is
-    # seeded into /opt/data/config.yaml when enabled.
+    # whole application, owned by the default profile.
     hermes:marmot/enabled: false
     hermes:marmot/version: 0.14.0
     # Contact allowlists: npub or 64-char hex, comma-separated; empty denies all.
