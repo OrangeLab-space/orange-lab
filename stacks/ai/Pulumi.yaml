@@ -69,6 +69,8 @@ config:
     agentgateway:auth/allowedGroups: admin
 
     speaches:enabled: false
+    # Whisper STT model; default is small and fast on CPU. For better accuracy,
+    # deepdml/faster-whisper-large-v3-turbo-ct2 is multilingual, ~1.6 GB, slower.
     speaches:sttModel: Systran/faster-whisper-base
     speaches:ttsModel: speaches-ai/Kokoro-82M-v1.0-ONNX
     speaches:ttsVoice: af_heart

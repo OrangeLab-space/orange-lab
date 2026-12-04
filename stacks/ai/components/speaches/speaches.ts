@@ -66,7 +66,11 @@ export class Speaches extends pulumi.ComponentResource {
                           WHISPER__INFERENCE_DEVICE: 'cpu',
                       }),
             },
-            healthCheck: { httpGet: { path: '/health' } },
+            healthCheck: {
+                httpGet: { path: '/health' },
+                // Models download before /health answers; 60 x 10s = 10 min.
+                startupFailureThreshold: 60,
+            },
             runAsUser: 1000,
             volumeOwnerUserId: 1000,
             resources: {

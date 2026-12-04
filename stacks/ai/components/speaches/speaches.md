@@ -33,7 +33,14 @@ The defaults are:
 | `speaches:ttsModel` | `speaches-ai/Kokoro-82M-v1.0-ONNX` |
 | `speaches:ttsVoice` | `af_heart`                         |
 
-Both models are preloaded on startup. The model cache lives at `speaches:storagePath` (default `/srv/speaches-cache`) on the node where Speaches runs and survives pod restarts.
+Both models are preloaded on startup, so the first start downloads them before the service answers; the startup probe allows 10 minutes. The model cache lives at `speaches:storagePath` (default `/srv/speaches-cache`) on the node where Speaches runs and survives pod restarts.
+
+For more accurate speech-to-text, switch to the multilingual Whisper large-v3-turbo. It is about ten times larger and slower on CPU, but clearly more accurate:
+
+```sh
+pulumi config set speaches:sttModel deepdml/faster-whisper-large-v3-turbo-ct2
+pulumi up
+```
 
 The cache is node-local, so `speaches:requiredNodeLabel` must select the node that should host it. Moving Speaches to another node starts with an empty cache and downloads the models again.
 
