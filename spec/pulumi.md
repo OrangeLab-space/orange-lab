@@ -55,25 +55,21 @@ A value that starts with `-` is parsed as a flag, so YAML lists and negative
 numbers need `--` before the key:
 
 ```sh
-pulumi config set -- kubeai:images "$(cat images.yaml)"
+pulumi config set -- app:settings "$(cat settings.yaml)"
 ```
 
-Project config (`Pulumi.yaml`) only accepts scalar values; the schema rejects
-object defaults. For a complex default, use a YAML block scalar and parse it in
-the component:
+Project config (`Pulumi.yaml`) needs a `value:` wrapper for object values;
+direct nesting is rejected. Prefer an object:
 
 ```yaml
-kubeai:images: |
-    ollama:
-        amd: ollama/ollama:0.40.12-rocm
-        nvidia: ollama/ollama:0.40.12
+app:settings:
+    value:
+        key: value
 ```
 
-`pulumi.Config.getObject()` parses stack objects and JSON strings, but throws on
-a YAML block string. Read it with `config.get()` and `yaml.parse()` as a
-fallback; the component still accepts a stack-config object override. Add `yaml`
-to the stack's dependencies when using this. A stack override replaces the whole
-project default — there is no deep merge.
+A block scalar is the fallback when a component expects a string; read it with
+`config.get()` and `yaml.parse()` (`getObject()` throws on it). A stack override
+replaces the whole default — there is no deep merge.
 
 ### Dotted key names
 
