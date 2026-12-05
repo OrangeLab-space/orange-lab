@@ -1,5 +1,4 @@
 import { config } from '@orangelab/pulumi';
-import { parse as parseYaml } from 'yaml';
 
 export type ModelEngine = 'OLlama' | 'LlamaCpp' | 'VLLM';
 export type ModelEngineKey = 'llamacpp' | 'ollama' | 'vllm';
@@ -12,6 +11,8 @@ export type ModelImages = Partial<
 export interface ModelDefinition {
     args?: string[];
     engine: ModelEngine;
+    /** Engine environment for this model; overrides the node env. */
+    env?: Record<string, string>;
     image?: string;
     /**
      * Replicas kept running when idle. Set 0 to scale to zero and release the
@@ -33,7 +34,7 @@ export interface ModelNodeSpec {
 
 type ModelDefinitionFields = Pick<
     ModelDefinition,
-    'args' | 'image' | 'minReplicas' | 'source' | 'url'
+    'args' | 'env' | 'image' | 'minReplicas' | 'source' | 'url'
 >;
 
 const engines: readonly ModelEngine[] = ['OLlama', 'LlamaCpp', 'VLLM'];
@@ -87,8 +88,7 @@ function parseModelNode(
 }
 
 export function parseModelImages(appName: string): ModelImages {
-    const raw = getImagesConfig(appName);
-    if (raw === undefined) return {};
+    const raw = config.requireObject(appName, 'images');
     if (!isRecord(raw)) {
         fail(`${appName}:images`, 'must be a map of engine to GPU images.');
     }
@@ -186,6 +186,7 @@ function parseDefinitionFields(
     }
     const args = parseArgs(value.args, path);
     return {
+        ...(value.env !== undefined ? { env: parseEnv(value.env, `${path}.env`) } : {}),
         ...(typeof source === 'string' ? { source } : {}),
         ...(typeof url === 'string' ? { url } : {}),
         ...(typeof image === 'string' ? { image } : {}),
@@ -230,16 +231,6 @@ function parseEngine(value: unknown, key: string): ModelEngine {
     return engine;
 }
 
-function getImagesConfig(appName: string): unknown {
-    try {
-        return config.getObject(appName, 'images');
-    } catch {
-        const value = config.get(appName, 'images');
-        if (value === undefined) return undefined;
-        return parseYaml(value);
-    }
-}
-
 function isModelEngine(value: string): value is ModelEngine {
     return (engines as readonly string[]).includes(value);
 }
@@ -264,8 +255,12 @@ function parseEnv(value: unknown, key: string): Record<string, string> {
     if (!isRecord(value)) fail(key, 'must be a map.');
     return Object.fromEntries(
         Object.entries(value).map(([name, entry]) => {
-            if (typeof entry !== 'string' && typeof entry !== 'number') {
-                fail(`${key}.${name}`, 'must be a string.');
+            if (
+                typeof entry !== 'string' &&
+                typeof entry !== 'number' &&
+                typeof entry !== 'boolean'
+            ) {
+                fail(`${key}.${name}`, 'must be a string, number, or boolean.');
             }
             return [name, String(entry)];
         }),

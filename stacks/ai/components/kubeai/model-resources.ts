@@ -101,7 +101,7 @@ export function createModelLoaders(
         const image = args.ollamaImages[spec.gpu];
         assert(
             image,
-            `${args.appName}:images.ollama.${spec.gpu} is required for Ollama models on '${spec.name}'. Copy the default kubeai:images entries and add your own.`,
+            `${args.appName}:images.ollama.${spec.gpu} is required for Ollama models on '${spec.name}'.`,
         );
         loaders.set(node, createModelLoaderJob(args, spec, sources, image));
     }
@@ -258,6 +258,7 @@ function modelSpec(
                   }
                 : {}),
             ...node.env,
+            ...definition.env,
         },
         features: ['TextGeneration'],
         ...(definition.image ? { image: definition.image } : {}),

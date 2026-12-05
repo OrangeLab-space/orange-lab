@@ -51,6 +51,20 @@ pulumi config set --path 'kubeai:modelDefinitions.<model>.source' '<ollama-model
 
 `engine` defaults to `OLlama`; use `LlamaCpp` or `VLLM` with `url`. A `modelDefinitions` entry requires a matching `kubeai:modelNodes` entry.
 
+The node `env` carries hardware settings such as `HSA_OVERRIDE_GFX_VERSION` and
+`HCC_AMDGPU_TARGETS`. Model engine settings belong on the definition and override
+the node value; Ollama models default to an 8192-token context when unset:
+
+```sh
+pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_CONTEXT_LENGTH' 32768
+pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_FLASH_ATTENTION' true
+pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_KV_CACHE_TYPE' q8_0
+```
+
+Ollama treats these as server settings, not Modelfile parameters. KubeAI runs a
+separate server per model, so a definition can tune them without affecting the
+other models on the node.
+
 `minReplicas` defaults to 1. Set it to 0 to scale the model to zero when idle,
 releasing its GPU; the next request waits for the model to load again.
 
@@ -73,16 +87,9 @@ so it needs the same toleration as the model server.
 
 ## Images
 
-Model server images are configured per engine and GPU under `kubeai:images`. The default is:
-
-```yaml
-kubeai:images:
-    ollama:
-        amd: ollama/ollama:0.40.12-rocm
-        nvidia: ollama/ollama:0.40.12
-```
-
-Overrides replace the whole map, so copy the default entries and add your own:
+The default `kubeai:images` sets Ollama's AMD and NVIDIA images to
+`ollama/ollama:latest` for both the model server and loader. Other engines use
+the chart defaults; override `kubeai:images` when a model needs a pinned version.
 
 ```sh
 pulumi config set --path 'kubeai:images.ollama.amd' ollama/ollama:<version>-rocm
@@ -91,7 +98,13 @@ pulumi config set --path 'kubeai:images.llamacpp.amd' ghcr.io/ggml-org/llama.cpp
 pulumi config set --path 'kubeai:images.vllm.amd' <image>
 ```
 
-The keys map to the chart's `modelServers.<engine>.images.<gpu>-gpu`; engines or GPUs not set use the chart defaults (for example, LlamaCpp and vLLM use CUDA images on NVIDIA). The Ollama loader uses `kubeai:images.ollama.<gpu>`, so keep both Ollama entries when overriding if you run Ollama models on both GPU types. On GPUs where the chart's ROCm llama.cpp build does not work, use a Vulkan build such as `ghcr.io/ggml-org/llama.cpp:server-vulkan-b10680`.
+Set only the entries you need; the chart fills the rest. Set both Ollama entries
+when you run on both GPU types; the loader requires the matching entry. LlamaCpp
+and vLLM use the chart's CUDA images on NVIDIA. A
+`kubeai:modelDefinitions.<model>.image` overrides one model without changing the
+chart defaults. On GPUs where the chart's ROCm llama.cpp build does not work,
+use a Vulkan build such as `ghcr.io/ggml-org/llama.cpp:server-vulkan-b10680`.
+Test the model after changing an image.
 
 ## Upgrade from the catalog
 
@@ -101,7 +114,7 @@ The keys map to the chart's `modelServers.<engine>.images.<gpu>-gpu`; engines or
 pulumi config rm kubeai:models
 ```
 
-Move catalog entries to `kubeai:modelDefinitions`, with their hosts under `kubeai:modelNodes`. The definition schema currently supports text generation; embeddings, reranking, speech-to-text, and per-model engine `env`/`args` are not available.
+Move catalog entries to `kubeai:modelDefinitions`, with their hosts under `kubeai:modelNodes`. The definition schema currently supports text generation with per-model `args` and `env`; embeddings, reranking, and speech-to-text are not available.
 
 The per-engine image keys were replaced by `kubeai:images.<engine>.<gpu>`. A deploy fails if an old key is still set; remove each one that is configured:
 

@@ -12,6 +12,9 @@ Agent-facing detail for [`components/kubeai/kubeai.md`](../components/kubeai/kub
 - The loader Job pulls every Ollama `source` defined for that node in one run.
   `minReplicas: 0` controls serving only, not downloading; a model definition is
   also a request to have its blobs on disk.
+- The loader uses `kubeai:images.ollama.<gpu>`; the default is
+  `ollama/ollama:latest` for both GPUs. The model server uses the same image
+  unless a per-model `image` overrides it.
 - Removing a `modelDefinition` deletes the Model resource but does not delete
   cached blobs. They stay under the node's hostPath until removed manually, and
   re-adding the definition reuses them.

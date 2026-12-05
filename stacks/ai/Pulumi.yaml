@@ -147,15 +147,25 @@ config:
     #
     # Per-node model hosts: required GPU type, storage size and GPU env; see components/kubeai/kubeai.md
     # kubeai:modelNodes:
-    #     <node>: {gpu: amd, storageSize: 50Gi, env: {HSA_OVERRIDE_GFX_VERSION: '11.0.0'}}
+    #     value:
+    #         <node>: {gpu: amd, storageSize: 50Gi, env: {HSA_OVERRIDE_GFX_VERSION: '11.0.0'}}
     #
-    # Model server images per engine and GPU. This is a YAML block string because
-    # Pulumi project config does not accept object values. Overrides replace the
-    # whole map: copy these entries and add yours. See components/kubeai/kubeai.md.
-    kubeai:images: |
-        ollama:
-            amd: ollama/ollama:0.40.21-rocm
-            nvidia: ollama/ollama:0.40.21
+    # Per-model settings; engine env such as context size belongs here.
+    # kubeai:modelDefinitions:
+    #     value:
+    #         <model>: {node: <node>, source: '<ollama-model>', env: {OLLAMA_CONTEXT_LENGTH: '32768'}}
+    #
+    # Ollama model server and loader images; override per GPU when needed.
+    kubeai:images:
+        value:
+            ollama:
+                amd: ollama/ollama:latest
+                nvidia: ollama/ollama:latest
+            # llamacpp:
+            #     amd: ghcr.io/ggml-org/llama.cpp:<tag>
+            #
+            # vllm:
+            #     amd: <image>
 
     invokeai:enabled: false
     invokeai:hostname: 'invokeai'
