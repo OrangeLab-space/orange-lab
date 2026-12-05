@@ -54,12 +54,16 @@ export class HermesInit {
      * a route added later would otherwise never reach an existing install.
      */
     seedProfiles(args: {
+        /** JSON model block re-applied on every start; absent leaves dashboard edits. */
+        modelConfig?: pulumi.Input<string>;
         /** Tab-separated `key<TAB>json` lines every named profile shares. */
         profileConfig: pulumi.Input<string>;
         /** Comma-separated profile names; empty leaves named profiles alone. */
         profiles: string;
         /** JSON list for the launch profile's `gateway.profile_routes`. */
         routes: string;
+        /** JSON `stt` block re-applied on every start. */
+        sttConfig?: pulumi.Input<string>;
     }): InitContainerSpec {
         const { dataPath, image, runtimeUserId, seedPath } = this.args;
         return {
@@ -72,11 +76,13 @@ export class HermesInit {
                 // drops to the runtime user, which cannot create a profile in a
                 // volume the permissions step has not chowned yet.
                 HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
+                ...(args.modelConfig ? { MODEL_CONFIG: args.modelConfig } : {}),
+                PROFILES: args.profiles,
                 PROFILE_CONFIG: args.profileConfig,
                 PROFILE_ROUTES: args.routes,
-                PROFILES: args.profiles,
                 PYTHON_BIN: '/opt/hermes/.venv/bin/python3',
                 SEED_PATH: seedPath,
+                ...(args.sttConfig ? { STT_CONFIG: args.sttConfig } : {}),
                 USER_ID: String(runtimeUserId),
             },
             volumeMounts: [

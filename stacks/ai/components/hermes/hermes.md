@@ -54,6 +54,21 @@ pulumi up
 
 ## Configuration
 
+### Model
+
+`hermes:model` selects the model served by agentgateway. When set, the deploy
+re-applies the whole model block to the launch profile and every profile in
+`hermes:profiles` on each start; dashboard edits to that block are overwritten.
+Without it, the model block stays dashboard-owned.
+
+Hermes reads the model's context window from agentgateway's `/v1/models`. For a
+local or KubeAI model, put it in the catalog entry as `limits.context`; weighted
+and conditional virtual models report their target's limits. Failover virtual
+models do so from agentgateway v1.8.1; before that, Hermes falls back to 256k.
+
+Context compression uses the main model. The deploy re-applies the `stt` block on
+every start, so a Speaches STT model change reaches existing installs.
+
 ### Files
 
 ```sh
@@ -76,7 +91,7 @@ pulumi stack output --show-secrets --json | jq -r '.apps.hermes.dashboardPasswor
 ```
 
 Without `hermes:model`, pick a provider and model on the dashboard's **Models**
-page.
+page; the deploy leaves that block alone.
 
 ### GitHub token
 

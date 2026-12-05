@@ -244,9 +244,11 @@ export class Hermes extends pulumi.ComponentResource {
             initContainers: [
                 init.seed(),
                 init.seedProfiles({
+                    modelConfig: hermesConfig.modelConfig(),
                     profileConfig: hermesConfig.profileConfig(),
                     profiles: this.profiles.join(','),
                     routes: JSON.stringify(this.profileRoutes),
+                    sttConfig: hermesConfig.sttConfig(),
                 }),
                 init.seedRoutes(),
                 ...(this.args.imageGeneration

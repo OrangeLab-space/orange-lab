@@ -2,21 +2,54 @@
 set -euo pipefail
 
 # Env:
-#   DATA_PATH       writable launch profile volume (also profile root)
-#   SEED_PATH       read-only seeded config volume
-#   HERMES_BIN      Hermes CLI inside the image venv
-#   PYTHON_BIN      Python interpreter inside the image venv
-#   PROFILES        comma-separated profile names to create and seed
-#   PROFILE_CONFIG  tab-separated `key<TAB>json` lines seeded on profile creation
-#   PROFILE_ROUTES  JSON list of sender routes owned by this deploy
-#   USER_ID         uid/gid that owns the created profile files
+#   DATA_PATH              writable launch profile volume (also profile root)
+#   SEED_PATH              read-only seeded config volume
+#   HERMES_BIN             Hermes CLI inside the image venv
+#   MODEL_CONFIG           JSON model block the deploy re-applies on every start
+#   PYTHON_BIN             Python interpreter inside the image venv
+#   PROFILES               comma-separated profile names to create and seed
+#   PROFILE_CONFIG         tab-separated `key<TAB>json` lines seeded on creation
+#   PROFILE_ROUTES         JSON list of sender routes owned by this deploy
+#   STT_CONFIG             JSON stt block the deploy re-applies on every start
+#   USER_ID                uid/gid that owns the created profile files
 
 export HERMES_HOME="$DATA_PATH"
 export HOME="$DATA_PATH"
 
+# A model switch changes the window; re-detect it instead of trusting the cache.
+rm -f "$DATA_PATH/context_length_cache.yaml"
+
 hermes() {
     "$HERMES_BIN" "$@"
 }
+
+#
+# Launch profile model
+#
+
+apply_model() {
+    if [ -n "${MODEL_CONFIG:-}" ]; then
+        hermes "$@" config set --force model "$MODEL_CONFIG"
+    fi
+}
+
+apply_stt() {
+    if [ -n "${STT_CONFIG:-}" ]; then
+        hermes "$@" config set --force stt "$STT_CONFIG"
+    fi
+}
+
+clear_compression() {
+    hermes "$@" config unset auxiliary.compression 2>/dev/null || true
+}
+
+apply_deploy_config() {
+    apply_model "$@"
+    apply_stt "$@"
+    clear_compression "$@"
+}
+
+apply_deploy_config
 
 #
 # Launch profile routing
@@ -87,5 +120,8 @@ for name in "${profile_list[@]}"; do
         hermes profile create "$name" --no-alias
         seed_profile_config "$name"
     fi
+    rm -f "$DATA_PATH/profiles/$name/context_length_cache.yaml"
+    apply_deploy_config -p "$name"
+    chown "$USER_ID:$USER_ID" "$DATA_PATH/profiles/$name/config.yaml"
     seed_profile_env "$name"
 done

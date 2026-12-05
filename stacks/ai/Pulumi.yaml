@@ -212,7 +212,9 @@ config:
     # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
     hermes:soulFile: components/hermes/SOUL-admin.md
     # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
+    # When set, the deploy re-applies the model block on every start.
     # hermes:model: assistant
+    #
     # Named profiles to create at pod start, comma-separated. To also expose a
     # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
     # entry (see components/hermes/hermes.md).

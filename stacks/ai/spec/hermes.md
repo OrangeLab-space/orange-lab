@@ -60,6 +60,20 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   Without `--secret` it mints a per-route secret that the existing hook does not
   sign with. Test a route without a sender with `hermes webhook test forgejo`.
 
+## Model and context
+
+- `hermes:model` makes the deploy own the model block: `seed-profiles` replaces
+  it on every start for the launch profile and every name in `hermes:profiles`,
+  so dashboard edits to that block do not survive a restart. Without it, the
+  block stays dashboard-owned.
+- Hermes reads the context window from agentgateway's `/v1/models`; a catalog
+  entry's `limits.context` is the source. Weighted and conditional virtual models
+  report the target's limits; failover models do so from agentgateway v1.8.1.
+  Do not pin `model.context_length` in the deploy.
+- `seed-profiles` re-applies the `stt` block on every start, so a Speaches STT
+  model change reaches existing installs instead of staying seeded once. It also
+  removes `auxiliary.compression`, so compression uses the main model.
+
 ## API and profiles
 
 - A profile is an independent agent home (config, `.env`, `SOUL.md`, memory,

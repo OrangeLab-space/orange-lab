@@ -22,7 +22,10 @@ export interface HermesConfigArgs {
     speech?: SpeechSettings;
 }
 
-/** Launch `config.yaml` and shared per-profile seed config. */
+/**
+ * Launch `config.yaml` and shared per-profile seed config. The model block is
+ * re-applied on every start when `model` is set; other settings are seeded once.
+ */
 export class HermesConfig {
     constructor(
         private readonly name: string,
@@ -70,8 +73,8 @@ export class HermesConfig {
     }
 
     /**
-     * Seeded once, then owned by the dashboard. `recreateConfig` restores the
-     * model and trusted-proxy settings, discarding dashboard edits.
+     * Seeded once, then owned by the dashboard; the model block is re-applied on
+     * every start when `model` is set, and `recreateConfig` restores the file.
      */
     configYaml(platforms: Record<string, unknown>): pulumi.Input<string> {
         const settings: Record<string, unknown> = {
@@ -125,25 +128,47 @@ export class HermesConfig {
         );
     }
 
+    /** JSON `model` block for the init step that re-applies it on every start. */
+    modelConfig(): pulumi.Input<string> | undefined {
+        const model = this.modelBlock();
+        return model
+            ? pulumi.output(model).apply(block => JSON.stringify(block))
+            : undefined;
+    }
+
+    /** JSON `stt` block for the init step that re-applies it on every start. */
+    sttConfig(): pulumi.Input<string> | undefined {
+        const speech = this.args.speech;
+        if (!speech) return undefined;
+        return pulumi.output(speech.url).apply(baseUrl =>
+            JSON.stringify({
+                openai: { base_url: baseUrl, model: speech.sttModel },
+                provider: 'openai',
+            }),
+        );
+    }
+
+    private modelBlock(): pulumi.Input<Record<string, unknown>> | undefined {
+        const model = config.get(this.name, 'model');
+        if (!model) return undefined;
+        const url = requireOutput(
+            this.args.agentgatewayUrl,
+            `${this.name}:model needs agentgateway:enabled and 'hermes' in agentgateway:clients.`,
+        );
+        return pulumi.output(url).apply(baseUrl => ({
+            api_mode: 'chat_completions',
+            base_url: baseUrl,
+            default: model,
+            key_env: 'OPENAI_API_KEY',
+            provider: 'custom',
+        }));
+    }
+
     private configFragments(): pulumi.Input<Record<string, unknown>>[] {
         const fragments: pulumi.Input<Record<string, unknown>>[] = [];
-        const model = config.get(this.name, 'model');
+        const model = this.modelBlock();
         if (model) {
-            const url = requireOutput(
-                this.args.agentgatewayUrl,
-                `${this.name}:model needs agentgateway:enabled and 'hermes' in agentgateway:clients.`,
-            );
-            fragments.push(
-                pulumi.output(url).apply(baseUrl => ({
-                    model: {
-                        api_mode: 'chat_completions',
-                        base_url: baseUrl,
-                        default: model,
-                        key_env: 'OPENAI_API_KEY',
-                        provider: 'custom',
-                    },
-                })),
-            );
+            fragments.push(pulumi.output(model).apply(block => ({ model: block })));
         }
         const speech = this.args.speech;
         if (speech) {
