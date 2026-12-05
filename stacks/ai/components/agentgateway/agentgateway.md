@@ -148,6 +148,19 @@ agentgateway:modelCosts:
 
 Rates are USD per 1M tokens. The provider id is `openai` because these models use the OpenAI-compatible provider, and the model names are the upstream names. Set the structure with `pulumi config set --path` or in your stack file.
 
+The overlay also carries model metadata. Set `limits.context` to the window the server actually serves; `/v1/models` then reports `context_window` and `context_length`, which clients use to size their prompts:
+
+```yaml
+agentgateway:modelCosts:
+    providers:
+        openai:
+            models:
+                qwen4:
+                    limits: { context: 65535 }
+```
+
+Weighted and conditional virtual models report the smallest target limits. Failover virtual models do so from agentgateway v1.8.1; before that, point the client at the concrete model or use weighted routing.
+
 This is an overlay on the built-in catalog, so don't set top-level `metadata`; a catalog with `metadata` is treated as a base catalog instead of an overlay. Numeric rate values are normalized to strings, including `inputAudio`, `outputAudio`, and values inside `cacheWriteDetails`.
 
 ### Pocket ID

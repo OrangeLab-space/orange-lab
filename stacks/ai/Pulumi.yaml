@@ -45,7 +45,7 @@ config:
     agentgateway:enabled: false
     agentgateway:hostname: agentgateway
     agentgateway:hostname-llm: ai
-    agentgateway:version: v1.7.0
+    agentgateway:version: v1.8.1
     # Map of provider name to {baseUrl, models}; auth uses <provider>/apiKey secrets
     # agentgateway:providers: see components/agentgateway/agentgateway.md
     # A provider hosted by another component (hermes) needs only baseUrl/models: the
@@ -66,7 +66,7 @@ config:
     # agentgateway:auth: pocket
     # agentgateway:auth/clientId: CLIENT_ID
     # agentgateway:auth/clientSecret: CLIENT_SECRET
-    agentgateway:auth/allowedGroups: admin
+    agentgateway:auth/allowedGroups: admin,agentgateway-admin
 
     speaches:enabled: false
     # Whisper STT model; default is small and fast on CPU. For better accuracy,
