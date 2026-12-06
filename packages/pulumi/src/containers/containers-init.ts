@@ -42,7 +42,7 @@ export class InitContainers {
             // depend on a registry round-trip.
             imagePullPolicy: 'IfNotPresent',
             resources: initContainer.resources ?? INIT_CONTAINER_RESOURCES,
-            securityContext: this.createSecurityContext(),
+            securityContext: this.createSecurityContext(initContainer.runAsUser),
             volumeMounts: this.createVolumeMounts(
                 initContainer.volumeMounts ?? spec.volumeMounts,
             ),
@@ -88,9 +88,13 @@ export class InitContainers {
             .map(mount => mount.mountPath);
     }
 
-    private createSecurityContext():
-        kubernetes.types.input.core.v1.SecurityContext | undefined {
-        return this.args.storage?.hasLocal() ? { privileged: true } : undefined;
+    private createSecurityContext(
+        runAsUser?: number,
+    ): kubernetes.types.input.core.v1.SecurityContext | undefined {
+        const context: kubernetes.types.input.core.v1.SecurityContext | undefined =
+            this.args.storage?.hasLocal() ? { privileged: true } : undefined;
+        if (runAsUser === undefined) return context;
+        return { ...context, runAsUser, runAsGroup: runAsUser };
     }
 
     private createVolumeMounts(

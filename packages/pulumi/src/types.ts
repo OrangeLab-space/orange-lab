@@ -70,6 +70,11 @@ export interface InitContainerSpec {
      * anything that loads an application runtime.
      */
     resources?: ContainerResources;
+    /**
+     * Runs the container as this uid and gid. Needed by an image whose own user
+     * cannot write the volume it copies into; `0` runs it as root.
+     */
+    runAsUser?: number;
 }
 
 /**
