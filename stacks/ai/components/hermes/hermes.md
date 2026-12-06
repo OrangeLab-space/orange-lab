@@ -328,6 +328,51 @@ that names it.
 Enabling the connector on an existing install needs `hermes:recreateConfig true`,
 which re-copies the seeded `config.yaml`.
 
+## Buzz connector
+
+Buzz is one more messaging platform: the gateway joins a relay as its own account
+and keeps this agent's memory, tools and cron. Configure the key, then admit it.
+
+```sh
+pulumi config set hermes:buzz/relayUrl https://buzz.example.com
+pulumi config set --secret hermes:buzz/privateKey <nsec>
+pulumi config set hermes:buzz/allowedUsers <npub>
+pulumi config set hermes:buzz/enabled true
+pulumi up
+```
+
+The relay UI cannot add a headless key, and the adapter needs a profile of its own
+as well as membership before it starts. The relay pod carries `buzz-admin`; the
+hermes pod already has the key in its environment:
+
+```sh
+kubectl exec -n buzz deploy/buzz -c buzz -- \
+  buzz-admin add-member --pubkey <npub|64-char-hex>
+kubectl exec -n hermes deploy/hermes -c hermes -- \
+  /opt/data/.local/bin/buzz users set-profile --name Hermes
+kubectl exec -n hermes deploy/hermes -c hermes -- \
+  /opt/data/.local/bin/buzz channels join --channel <channel-uuid>
+```
+
+`add-member` bypasses the invite flow's `auto_join`, so join each channel it
+should watch; `buzz channels list` prints the UUIDs. Membership, profile and
+channels live in the relay's database: recreating its volume resets all three,
+and the adapter logs `restricted: not a relay member` until the key is re-admitted.
+See [buzz.md](../../../nostr/components/buzz/buzz.md#members-and-invites).
+
+- The agent watches every channel it belongs to and answers only when mentioned;
+  DMs always dispatch.
+- `allowedUsers` gates senders and inbound files; empty denies everyone.
+- Slow channels down to final answers on the dashboard:
+  `display.platforms.buzz.interim_assistant_messages: false` and
+  `tool_progress: off`.
+- `hermes:buzz/cli/image` is the sprig image carrying the `buzz` CLI the adapter
+  shells out to; pin it by digest.
+- Cron and `hermes send` need a target: run `/sethome` in the channel that should
+  receive them. Until then those deliveries have nowhere to go. The choice lives
+  on the profile volume and only affects delivery, not replies.
+- Only the launch profile joins Buzz. Named profiles stay disconnected.
+
 ## Image generation
 
 `image_generate` runs on the cluster's own [ComfyUI](./comfyui.md): no API key,

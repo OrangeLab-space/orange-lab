@@ -7,6 +7,7 @@ import {
 } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 import { ComfyUIConnection } from '../comfyui/comfyui';
+import { Buzz } from './buzz';
 import { ClusterAccess } from './cluster-access';
 import { HermesConfig, SpeechSettings } from './config';
 import { HermesInit } from './hermes-init';
@@ -66,6 +67,7 @@ export class Hermes extends pulumi.ComponentResource {
     private readonly sessionSecret?: pulumi.Output<string>;
     private readonly githubToken?: pulumi.Output<string>;
     private readonly marmot?: Marmot;
+    private readonly buzz?: Buzz;
 
     constructor(
         private readonly name: string,
@@ -86,6 +88,7 @@ export class Hermes extends pulumi.ComponentResource {
 
         this.githubToken = config.getSecret(name, 'GITHUB_TOKEN');
         this.marmot = this.getMarmot();
+        this.buzz = this.getBuzz();
         const webhook = new HermesWebhook(name, this);
         const hermesConfig = new HermesConfig(name, {
             agentgatewayUrl: args.agentgatewayUrl,
@@ -144,6 +147,11 @@ export class Hermes extends pulumi.ComponentResource {
             image: config.require(this.name, 'image'),
             runtimeUserId,
         });
+    }
+
+    private getBuzz(): Buzz | undefined {
+        if (!config.requireBoolean(this.name, 'buzz/enabled')) return undefined;
+        return new Buzz({ appName: this.name, dataPath, runtimeUserId });
     }
 
     private getInit(): HermesInit {
@@ -238,6 +246,7 @@ export class Hermes extends pulumi.ComponentResource {
                     : this.dashboardPassword,
                 HERMES_DASHBOARD_BASIC_AUTH_SECRET: this.sessionSecret,
                 OPENAI_API_KEY: this.getAgentgatewayApiKey(),
+                ...(this.buzz ? this.buzz.envSecret() : {}),
                 ...webhook.envSecret(),
             },
             healthCheck: { httpGet: { path: '/api/status' } },
@@ -262,6 +271,7 @@ export class Hermes extends pulumi.ComponentResource {
                 init.kubectl(),
                 init.gh(),
                 ...(this.marmot ? [this.marmot.initContainer()] : []),
+                ...(this.buzz ? [this.buzz.initContainer()] : []),
             ],
             ports,
             resources: {
@@ -317,6 +327,7 @@ export class Hermes extends pulumi.ComponentResource {
             KUBECONFIG: `${seedPath}/kubeconfig`,
             ...webhook.env(),
             ...(this.marmot ? this.marmot.gatewayEnv() : {}),
+            ...(this.buzz ? this.buzz.gatewayEnv() : {}),
         };
     }
 }

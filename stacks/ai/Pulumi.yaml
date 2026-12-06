@@ -238,6 +238,18 @@ config:
     hermes:marmot/profile/name: OrangeLab Assistant
     hermes:marmot/profile/picture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
     hermes:marmot/allowAllUsers: false
+    #
+    # Buzz workspace connector: the gateway joins a relay as its own account.
+    hermes:buzz/enabled: false
+    # sprig image carrying the `buzz` CLI the adapter shells out to; pin by digest.
+    hermes:buzz/cli/image: ghcr.io/block/buzz-sprig@sha256:1c4662055629397b08bb04979b2424845be103a93a1b6d6a01798364c2c7670a
+    hermes:buzz/allowAllUsers: false
+    # Relay URL and the agent's key, whose identity must already be a relay member.
+    # hermes:buzz/relayUrl: https://buzz.example.com
+    # hermes:buzz/privateKey: <nsec>
+    # Who may talk to the agent: npub or 64-char hex, comma-separated; empty denies all.
+    # hermes:buzz/allowedUsers: <npub>
+    #
     # Plugins the gateway loads, comma-separated. Hermes ignores a plugin that is
     # not named here, so `marmot` is required for the connector to reach the agent.
     hermes:plugins: marmot

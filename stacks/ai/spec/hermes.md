@@ -39,6 +39,41 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   only, so outbound sends from a named shared-bot profile must name a chat routed
   to that profile.
 
+## Buzz connector
+
+- The bundled `buzz` platform plugin configures itself from `BUZZ_*` env; no
+  `platforms.buzz` block is seeded, so enabling it does not need
+  `hermes:recreateConfig`. `BUZZ_PRIVATE_KEY` comes through `envSecret`, never a
+  seeded `.env`.
+- Only the launch profile holds the identity. Under multiplexing a named profile
+  reads its own scoped env and config, so it fails closed instead of borrowing
+  the default profile's relay, key or allowlist. The adapter also takes a lock on
+  the relay+pubkey pair, so a second process on the same identity refuses to
+  start.
+- `buzz/relayUrl` must be the HTTPS origin. Inbound files are fetched only over
+  HTTPS from the relay's own origin (or an `attachment_hosts` entry), so the
+  in-cluster HTTP address cannot deliver attachments.
+- The identity needs relay membership, a profile, and channel membership. The
+  adapter's `connect()` calls `buzz users get` and fails closed when the pubkey
+  has no kind-0 profile, so a key admitted with `buzz-admin add-member` must also
+  publish one (`buzz users set-profile`). `add-member` bypasses the claim flow
+  that folds members into `auto_join` channels, so join each channel explicitly
+  (`buzz channels join`, or an admin adds it in the channel sidebar) — a
+  non-member channel is skipped with `restricted: not a channel member`.
+- Cursors and the watch list persist on the profile volume. After a relay rebuild
+  the adapter prunes the old channel IDs at connect (same `restricted` warning);
+  it self-heals, but those log lines are expected after a reset.
+- Buzz is the first platform here that needs the gateway's per-identity token
+  lock. If `/opt/data/.local/state/hermes/gateway-locks` is not writable by the
+  gateway uid, every locked platform stays down even though the gateway reports
+  healthy; chown that tree to the runtime uid.
+- `BUZZ_AUTH_TAG` (NIP-OA owner attestation) is optional on a relay that allows
+  it; a member admitted by `buzz-admin add-member` needs none.
+- The CLI comes from the pinned sprig image, which carries `buzz` as a symlink to
+  its multi-call `sprig` binary. That image runs as its own user, which cannot
+  write the uid-10000 profile volume, so the init container runs as root
+  (`runAsUser` on `InitContainerSpec`) and chowns the copy.
+
 ## Webhook routes
 
 - `forgejo` is seeded like `config.yaml`: written when the volume has none, and

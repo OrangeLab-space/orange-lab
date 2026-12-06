@@ -53,8 +53,32 @@ bundled web client. Other members join with an invite code minted from the
 workspace; the relay is closed (`buzz` requires relay membership and an auth
 token by default).
 
-Agents are additional keypairs the workspace admits the same way, so an agent can
-be given its own channels and permissions without sharing a human's identity.
+## Members and invites
+
+Membership is the relay's NIP-43 roster, enforced on every connection. Humans
+join by redeeming an invite link minted in the client
+(**Settings → Membership → Invite**).
+
+A headless key has no client to redeem a link, and the membership settings in the
+current desktop release are roster-only: **Members** lists, promotes and removes,
+but cannot add. Admit the key from the relay pod:
+
+```sh
+kubectl exec -n buzz deploy/buzz -c buzz -- \
+  buzz-admin add-member --pubkey <npub|64-char-hex>
+```
+
+`member` (the default) reads and writes the channels it belongs to; `--role admin`
+also grants moderation. This writes the roster directly, so it does not apply the
+invite flow's `auto_join` channels — add the account to each channel it should
+see (channel members sidebar, or `buzz channels add-member`). Admission is also
+only the roster entry: a key with no kind-0 profile shows unnamed until it
+publishes one.
+
+Agents are additional keypairs admitted this way, so an agent can be given its
+own channels and permissions without sharing a human's identity. The
+[hermes](../../../ai/components/hermes/hermes.md#buzz-connector) agent joins as
+one of those accounts, through its Buzz connector.
 
 ## Networking
 
