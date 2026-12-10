@@ -140,10 +140,15 @@ export class Marmot {
         };
     }
 
-    /** Allowlists and the home channel, read by the gateway from its own env. */
+    /**
+     * Allowlists, home channel and the connector's location, read by the gateway
+     * from its own env. `gateway setup` judges the platform by env alone.
+     */
     gatewayEnv(): Record<string, pulumi.Input<string> | undefined> {
         const appName = this.args.appName;
         return {
+            MARMOT_AGENT_SOCKET: this.socket,
+            MARMOT_HOME: this.home,
             MARMOT_ALLOW_ALL_USERS: String(
                 config.requireBoolean(appName, 'marmot/allowAllUsers'),
             ),
