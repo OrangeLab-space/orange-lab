@@ -3,9 +3,6 @@ import * as pulumi from '@pulumi/pulumi';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
-import { ComfyUIConnection, toWorkflowJson } from '../comfyui/comfyui';
-
-const imageGenPlugin = 'image_gen/comfyui';
 
 export interface SpeechSettings {
     /** OpenAI-compatible speech endpoint, including the `/v1` suffix. */
@@ -18,7 +15,6 @@ export interface SpeechSettings {
 export interface HermesConfigArgs {
     agentgatewayUrl?: pulumi.Input<string>;
     dataPath: string;
-    imageGeneration?: ComfyUIConnection;
     speech?: SpeechSettings;
 }
 
@@ -32,51 +28,25 @@ export class HermesConfig {
         private readonly args: HermesConfigArgs,
     ) {}
 
-    /** Static files copied into the config volume: SOUL, plugin, and init scripts. */
+    /** Static files copied into the config volume: SOUL and the seed scripts. */
     staticFiles(): Record<string, pulumi.Input<string>> {
         const read = (...segments: string[]) =>
             readFileSync(join(__dirname, ...segments), 'utf8');
         return {
             'SOUL.md': readFileSync(config.require(this.name, 'soulFile'), 'utf8'),
-            'forgejo.py': read('init', 'forgejo.py'),
-            // Flat keys: a ConfigMap key cannot carry the `image_gen/comfyui/` path.
-            'image_gen_comfyui.py': read(
-                'plugins',
-                'image_gen',
-                'comfyui',
-                '__init__.py',
-            ),
-            'image_gen_comfyui.yaml': read(
-                'plugins',
-                'image_gen',
-                'comfyui',
-                'plugin.yaml',
-            ),
-            ...(this.args.imageGeneration?.model
-                ? {
-                      'image_gen_workflow.json': toWorkflowJson(
-                          this.args.imageGeneration.model,
-                      ),
-                  }
-                : {}),
             'merge-routes.py': read('init', 'merge-routes.py'),
             'seed-profiles.sh': read('init', 'seed-profiles.sh'),
         };
-    }
-
-    /** `hermes:plugins` plus the image backend while a ComfyUI endpoint is wired. */
-    plugins(): string[] {
-        const plugins = config.requireCommaSeparated(this.name, 'plugins');
-        if (!this.args.imageGeneration || plugins.includes(imageGenPlugin))
-            return plugins;
-        return [...plugins, imageGenPlugin];
     }
 
     /**
      * Seeded once, then owned by the dashboard; the model block is re-applied on
      * every start when `model` is set, and `recreateConfig` restores the file.
      */
-    configYaml(platforms: Record<string, unknown>): pulumi.Input<string> {
+    configYaml(
+        platforms: Record<string, unknown>,
+        plugins: string[],
+    ): pulumi.Input<string> {
         const settings: Record<string, unknown> = {
             dashboard: {
                 trusted_proxies: config.requireCommaSeparated(
@@ -89,7 +59,7 @@ export class HermesConfig {
             platforms,
             // Hermes loads a plugin only when it is named here; an installed but
             // unlisted adapter answers every route with "Plugin not found".
-            plugins: { enabled: this.plugins() },
+            plugins: { enabled: plugins },
         };
 
         const fragments = this.configFragments();
@@ -101,11 +71,14 @@ export class HermesConfig {
 
     /**
      * Config a named profile shares with the launch profile: plugins, speech, and
-     * image endpoints. Seeded at creation so later dashboard edits survive.
+     * addon endpoints. Seeded at creation so later dashboard edits survive.
      */
-    profileConfig(): pulumi.Input<string> {
+    profileConfig(
+        plugins: string[],
+        addonParts: pulumi.Input<Record<string, unknown>>[],
+    ): pulumi.Input<string> {
         const settings: pulumi.Input<Record<string, unknown>>[] = [
-            { plugins: { enabled: this.plugins() } },
+            { plugins: { enabled: plugins } },
         ];
         const speech = this.args.speech;
         if (speech) {
@@ -113,14 +86,7 @@ export class HermesConfig {
                 pulumi.output(speech.url).apply(baseUrl => speechBlocks(speech, baseUrl)),
             );
         }
-        const imageGeneration = this.args.imageGeneration;
-        if (imageGeneration) {
-            settings.push(
-                pulumi.output(imageGeneration.url).apply(url => ({
-                    image_gen: { comfyui: { base_url: url }, provider: 'comfyui' },
-                })),
-            );
-        }
+        settings.push(...addonParts);
         return pulumi.all(settings).apply(parts =>
             Object.entries(Object.assign({}, ...parts) as Record<string, unknown>)
                 .map(([key, value]) => `${key}\t${JSON.stringify(value)}`)

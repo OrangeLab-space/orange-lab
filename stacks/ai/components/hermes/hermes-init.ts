@@ -5,10 +5,8 @@ import { join } from 'node:path';
 
 export interface HermesInitArgs {
     dataPath: string;
-    ghVersion: string;
     /** The app image: the only interpreter here that can parse the route file. */
     image: string;
-    kubectlVersion: string;
     recreateConfig: boolean;
     runtimeUserId: number;
     seedPath: string;
@@ -126,63 +124,6 @@ export class HermesInit {
                 { mountPath: dataPath },
                 { name: 'config', mountPath: seedPath, readOnly: true },
             ],
-        };
-    }
-
-    /** Merges the `image_generate` backend into `config.yaml` on every start. */
-    imageGen(args: { url: pulumi.Input<string>; plugins: string }): InitContainerSpec {
-        const { dataPath, image, runtimeUserId } = this.args;
-        return {
-            name: 'seed-image-gen',
-            image,
-            command: ['sh', '-c', readScript('seed-image-gen.sh')],
-            env: {
-                COMFYUI_URL: args.url,
-                HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
-                HERMES_HOME: dataPath,
-                PLUGINS: args.plugins,
-                USER_NAME: 'hermes',
-                USER_ID: String(runtimeUserId),
-            },
-            volumeMounts: [{ mountPath: dataPath }],
-            // Four `hermes config set` calls; one CLI start peaks at ~73 MiB,
-            // above the 64Mi default for init containers.
-            resources: {
-                requests: { cpu: '10m', memory: '32Mi' },
-                limits: { cpu: '500m', memory: '128Mi' },
-            },
-        };
-    }
-
-    /** `kubectl` is not in the image; it lands in the profile's bin directory on PATH. */
-    kubectl(): InitContainerSpec {
-        const { dataPath, kubectlVersion, runtimeUserId } = this.args;
-        return {
-            name: 'install-kubectl',
-            image: 'alpine:3.24',
-            command: ['sh', '-c', readScript('install-kubectl.sh')],
-            env: {
-                DATA_PATH: dataPath,
-                KUBECTL_VERSION: kubectlVersion,
-                USER_ID: String(runtimeUserId),
-            },
-            volumeMounts: [{ mountPath: dataPath }],
-        };
-    }
-
-    /** `gh` is not in the image either; the token comes from `.env` (see `seed`). */
-    gh(): InitContainerSpec {
-        const { dataPath, ghVersion, runtimeUserId } = this.args;
-        return {
-            name: 'install-gh',
-            image: 'alpine:3.24',
-            command: ['sh', '-c', readScript('install-gh.sh')],
-            env: {
-                DATA_PATH: dataPath,
-                GH_VERSION: ghVersion,
-                USER_ID: String(runtimeUserId),
-            },
-            volumeMounts: [{ mountPath: dataPath }],
         };
     }
 }

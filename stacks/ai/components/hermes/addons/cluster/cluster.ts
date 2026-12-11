@@ -1,5 +1,9 @@
+import { config, InitContainerSpec } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AddonContext, HermesAddon } from '../../addon';
 
 /**
  * Kubeconfig for the pod's own ServiceAccount. The projected token is re-read on
@@ -162,21 +166,21 @@ const rules: kubernetes.types.input.rbac.v1.PolicyRule[] = [
     },
 ];
 
-export class ClusterAccess extends pulumi.ComponentResource {
+export class ClusterAccess extends pulumi.ComponentResource implements HermesAddon {
     public readonly serviceAccount: kubernetes.core.v1.ServiceAccount;
-    public readonly kubeconfig = kubeconfig;
 
-    constructor(
-        name: string,
-        args: { namespace: pulumi.Input<string> },
-        opts?: pulumi.ResourceOptions,
-    ) {
-        super('orangelab:ai:HermesClusterAccess', name, {}, opts);
+    constructor(private readonly ctx: AddonContext) {
+        super(
+            'orangelab:ai:HermesClusterAccess',
+            ctx.appName,
+            {},
+            { parent: ctx.parent },
+        );
 
-        const roleName = `${name}-agent`;
+        const roleName = `${ctx.appName}-agent`;
         this.serviceAccount = new kubernetes.core.v1.ServiceAccount(
-            `${name}-sa`,
-            { metadata: { name, namespace: args.namespace } },
+            `${ctx.appName}-sa`,
+            { metadata: { name: ctx.appName, namespace: ctx.namespace } },
             { parent: this },
         );
         const role = new kubernetes.rbac.v1.ClusterRole(
@@ -193,9 +197,50 @@ export class ClusterAccess extends pulumi.ComponentResource {
                     kind: 'ClusterRole',
                     name: role.metadata.name,
                 },
-                subjects: [{ kind: 'ServiceAccount', name, namespace: args.namespace }],
+                subjects: [
+                    {
+                        kind: 'ServiceAccount',
+                        name: ctx.appName,
+                        namespace: ctx.namespace,
+                    },
+                ],
             },
             { parent: this },
         );
+    }
+
+    /** `kubectl` is not in the image; it lands in the profile's bin directory on PATH. */
+    initContainers(): InitContainerSpec[] {
+        const { appName, dataPath, runtimeUserId } = this.ctx;
+        return [
+            {
+                name: 'install-kubectl',
+                image: 'alpine:3.24',
+                command: [
+                    'sh',
+                    '-c',
+                    readFileSync(join(__dirname, 'install-kubectl.sh'), 'utf8'),
+                ],
+                env: {
+                    DATA_PATH: dataPath,
+                    KUBECTL_VERSION: config.require(appName, 'cluster/kubectlVersion'),
+                    USER_ID: String(runtimeUserId),
+                },
+                volumeMounts: [{ mountPath: dataPath }],
+            },
+        ];
+    }
+
+    /** The projected token is re-read per request, so no credential lands in state. */
+    files(): Record<string, pulumi.Input<string>> {
+        return { kubeconfig };
+    }
+
+    env(): Record<string, pulumi.Input<string> | undefined> {
+        return { KUBECONFIG: `${this.ctx.seedPath}/kubeconfig` };
+    }
+
+    serviceAccountName(): pulumi.Input<string> {
+        return this.ctx.appName;
     }
 }

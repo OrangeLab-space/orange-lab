@@ -393,15 +393,9 @@ imported by hand rather than from `comfyui:modelFile` needs
 
 ## Plugins
 
-```sh
-# Every plugin the gateway should load, comma-separated
-pulumi config set hermes:plugins marmot,reports
-```
-
-A plugin installed on the volume but missing here answers `404 Plugin not found`.
-`marmot` has to be in the list for the connector to deliver anything.
-`image_gen/comfyui` is added by this component while a ComfyUI endpoint is
-wired; leave it out of this list.
+Enable plugins from the dashboard or with `hermes plugins enable <name>`; the
+`plugins.enabled` list in `config.yaml` is the only switch. An addon that ships
+a plugin (`marmot`, `image_gen/comfyui`) adds itself on deploy.
 
 ## Uninstall
 

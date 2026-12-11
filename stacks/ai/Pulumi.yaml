@@ -194,10 +194,18 @@ config:
 
     hermes:enabled: false
     hermes:hostname: hermes
-    hermes:image: nousresearch/hermes-agent:v0.22.6
+    hermes:image: nousresearch/hermes-agent:v0.23.6
     hermes:storageSize: 5Gi
-    hermes:kubectlVersion: v1.36.6
-    hermes:ghVersion: 2.103.3
+    hermes:cluster/kubectlVersion: v1.36.6
+    hermes:github/version: 2.103.3
+    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
+    hermes:soulFile: components/hermes/SOUL-admin.md
+    # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
+    # hermes:auth: pocket
+    # hermes:auth/clientId: CLIENT_ID
+    # Pocket ID groups allowed to sign in (unset = unrestricted)
+    hermes:auth/allowedGroups: admin,hermes-admin
+    #
     # Fine-grained PAT for gh and git; read-only Contents is enough to start.
     # hermes:GITHUB_TOKEN: <token>
     #
@@ -209,13 +217,11 @@ config:
     # The forge account the agent posts as: the seeded webhook route drops its own
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
-    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
-    hermes:soulFile: components/hermes/SOUL-admin.md
     # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
     # When set, the deploy re-applies the model block on every start.
     # hermes:model: assistant
     #
-    # Named profiles to create at pod start, comma-separated. To also expose a
+    # Additional profiles to create at pod start, comma-separated. To also expose a
     # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
     # entry (see components/hermes/hermes.md).
     # hermes:profiles: alice,bob
@@ -250,22 +256,13 @@ config:
     # Who may talk to the agent: npub or 64-char hex, comma-separated; empty denies all.
     # hermes:buzz/allowedUsers: <npub>
     #
-    # Plugins the gateway loads, comma-separated. Hermes ignores a plugin that is
-    # not named here, so `marmot` is required for the connector to reach the agent.
-    hermes:plugins: marmot
     # Proxies allowed to set X-Forwarded-* for the dashboard (Pocket ID login).
     # These are the k3s defaults; override for a cluster with custom CIDRs.
     hermes:trustedProxies: '10.42.0.0/16,10.43.0.0/16'
     # Re-copy the seeded config.yaml on the next deploy, discarding dashboard edits.
     hermes:recreateConfig: false
-    # Pocket ID groups allowed to sign in (unset = unrestricted)
-    hermes:auth/allowedGroups: admin,hermes-admin
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>
     # Shared HMAC secret for the webhook listener and every route without its own
     # (generated when unset). Senders sign with this value.
     # hermes:webhook/secret: <value>
-    #
-    # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
-    # hermes:auth: pocket
-    # hermes:auth/clientId: CLIENT_ID

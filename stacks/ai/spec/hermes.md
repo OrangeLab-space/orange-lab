@@ -2,11 +2,28 @@
 
 Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/hermes.md).
 
+## Addons
+
+- `addons/` holds one folder per optional capability (`buzz`, `cluster`,
+  `comfyui`, `forgejo`, `github`, `marmot`), each implementing `HermesAddon` in
+  `addon.ts`. An addon contributes only what the pod itself needs — binaries,
+  sidecars, RBAC, env, volumes — plus optional seed files; everything Hermes'
+  own setup, dashboard or CLI writes stays Hermes-owned.
+- The core (`hermes.ts`, `config.ts`, `hermes-init.ts`) never names an addon:
+  `addons/index.ts` picks the enabled ones and `collectAddons` merges them.
+  `cluster` is always on; `github` and `forgejo` contribute nothing while their
+  token is unset.
+- Each addon keeps its scripts beside its TypeScript, read with
+  `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
+  `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
+- Env from `addons` follows the core env in the pod, and `.env` files a deploy
+  seeds win over pod env at load: one owner per setting.
+
 ## White Noise connector
 
 - Two artefacts from one [upstream release](https://github.com/marmot-protocol/mdk/releases):
   the `wn-agent` binary (transport, run as a sidecar) and `hermes-marmot-plugin`
-  (the gateway adapter). `init/install-wn-agent.sh` installs and checksum-verifies
+  (the gateway adapter). `addons/marmot/install-wn-agent.sh` installs and checksum-verifies
   both on every start. Installing only the binary leaves `platforms.marmot`
   configured but unregistered, so messages never arrive.
 - One connector serves the whole application. It belongs to the launch profile:
@@ -78,7 +95,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 
 - `forgejo` is seeded like `config.yaml`: written when the volume has none, and
   restored by `hermes:recreateConfig true`.
-- `init/forgejo.py` drops everything that is not a comment or a review, on a
+- `addons/forgejo/forgejo.py` drops everything that is not a comment or a review, on a
   pull request or a plain issue, and flattens the payload into `repo`, `number`,
   `title`, `author`, `url` and `body`, which is what the route prompt reads.
 - It also drops a comment unless the thread's opener is the agent

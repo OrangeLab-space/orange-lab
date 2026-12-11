@@ -7,16 +7,11 @@ import {
 } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 import { ComfyUIConnection } from '../comfyui/comfyui';
-import { Buzz } from './buzz';
-import { ClusterAccess } from './cluster-access';
+import { AddonContext, AddonValues, collectAddons } from './addon';
+import { buildAddons } from './addons';
 import { HermesConfig, SpeechSettings } from './config';
 import { HermesInit } from './hermes-init';
-import { Marmot } from './marmot';
-import {
-    getHermesProfiles,
-    getMarmotProfileRoutes,
-    MarmotProfileRoute,
-} from './profiles';
+import { getHermesProfiles } from './profiles';
 import { HermesWebhook } from './webhook';
 
 export type { SpeechSettings } from './config';
@@ -63,11 +58,7 @@ export class Hermes extends pulumi.ComponentResource {
     public readonly webhookSecret?: pulumi.Output<string>;
 
     private readonly profiles: string[];
-    private readonly profileRoutes: MarmotProfileRoute[] = [];
     private readonly sessionSecret?: pulumi.Output<string>;
-    private readonly githubToken?: pulumi.Output<string>;
-    private readonly marmot?: Marmot;
-    private readonly buzz?: Buzz;
 
     constructor(
         private readonly name: string,
@@ -86,25 +77,19 @@ export class Hermes extends pulumi.ComponentResource {
             return;
         }
 
-        this.githubToken = config.getSecret(name, 'GITHUB_TOKEN');
-        this.marmot = this.getMarmot();
-        this.buzz = this.getBuzz();
         const webhook = new HermesWebhook(name, this);
+        const addons = buildAddons(this.addonContext(webhook), {
+            imageGeneration: args.imageGeneration,
+        });
         const hermesConfig = new HermesConfig(name, {
             agentgatewayUrl: args.agentgatewayUrl,
             dataPath,
-            imageGeneration: args.imageGeneration,
             speech: args.speech,
         });
-        const clusterAccess = new ClusterAccess(
-            name,
-            { namespace: this.app.metadata.namespace },
-            { parent: this },
-        );
-        // Ignored when Marmot is disabled so toggling marmot/enabled never breaks config.
-        this.profileRoutes = this.marmot
-            ? getMarmotProfileRoutes(name, this.profiles)
-            : [];
+        const plugins = [
+            ...new Set(addons.flatMap(addon => addon.plugins?.() ?? [])),
+        ];
+        const addonValues = collectAddons(addons, plugins);
         this.webhookSecret = webhook.secret;
         if (!this.app.oidc) {
             this.sessionSecret = createPassword(
@@ -119,9 +104,9 @@ export class Hermes extends pulumi.ComponentResource {
                 createPassword(this, `${name}-dashboard-password`, { length: 24 });
         }
 
-        this.addConfigVolume(hermesConfig, webhook, clusterAccess);
-        if (this.marmot) this.app.addEmptyVolume({ name: this.marmot.mediaVolume });
-        this.createDeployment(hermesConfig, webhook, clusterAccess);
+        this.addConfigVolume(hermesConfig, webhook, addonValues, plugins);
+        for (const volume of addonValues.emptyVolumes) this.app.addEmptyVolume(volume);
+        this.createDeployment(hermesConfig, webhook, addonValues, plugins);
 
         this.apiUrl = this.apiServerEnabled
             ? pulumi.interpolate`http://${name}.${this.app.metadata.namespace}:${String(apiServerPort)}/v1`
@@ -129,37 +114,33 @@ export class Hermes extends pulumi.ComponentResource {
         if (this.apiServerEnabled) {
             this.app.network.addClusterEndpoint(`${name}-api`, this.apiUrl);
         }
-        this.app.network.addClusterEndpoint(
-            `${name}-webhook`,
-            webhook.endpointUrl(this.app.metadata.namespace),
-        );
+        for (const [endpoint, url] of Object.entries(addonValues.endpoints)) {
+            this.app.network.addClusterEndpoint(endpoint, url);
+        }
     }
 
     private get apiServerEnabled(): boolean {
         return this.apiServerKey !== undefined;
     }
 
-    private getMarmot(): Marmot | undefined {
-        if (!config.requireBoolean(this.name, 'marmot/enabled')) return undefined;
-        return new Marmot({
+    private addonContext(webhook: HermesWebhook): AddonContext {
+        return {
             appName: this.name,
             dataPath,
             image: config.require(this.name, 'image'),
+            namespace: this.app.metadata.namespace,
+            parent: this,
+            profiles: this.profiles,
             runtimeUserId,
-        });
-    }
-
-    private getBuzz(): Buzz | undefined {
-        if (!config.requireBoolean(this.name, 'buzz/enabled')) return undefined;
-        return new Buzz({ appName: this.name, dataPath, runtimeUserId });
+            seedPath,
+            webhookUrl: route => webhook.routeUrl(this.app.metadata.namespace, route),
+        };
     }
 
     private getInit(): HermesInit {
         return new HermesInit({
             dataPath,
-            ghVersion: config.require(this.name, 'ghVersion'),
             image: config.require(this.name, 'image'),
-            kubectlVersion: config.require(this.name, 'kubectlVersion'),
             recreateConfig: config.requireBoolean(this.name, 'recreateConfig'),
             runtimeUserId,
             seedPath,
@@ -177,13 +158,11 @@ export class Hermes extends pulumi.ComponentResource {
     private addConfigVolume(
         hermesConfig: HermesConfig,
         webhook: HermesWebhook,
-        clusterAccess: ClusterAccess,
+        addons: AddonValues,
+        plugins: string[],
     ): void {
         const modelApiKey = this.getAgentgatewayApiKey();
-        const platforms = {
-            webhook: webhook.configBlock(),
-            ...(this.marmot ? { marmot: this.marmot.configBlock() } : {}),
-        };
+        const platforms = { webhook: webhook.configBlock(), ...addons.platforms };
         const profileKeys = Object.fromEntries(
             Object.entries(this.args.apiServerProfileKeys ?? {}).map(([profile, key]) => [
                 `api-server-${profile}.env`,
@@ -193,12 +172,10 @@ export class Hermes extends pulumi.ComponentResource {
         this.app.addConfigVolume({
             files: {
                 ...hermesConfig.staticFiles(),
-                'config.yaml': hermesConfig.configYaml(platforms),
-                kubeconfig: clusterAccess.kubeconfig,
-                // `.env` beats pod env, so seeded allowlists override any hand edits.
-                ...(this.marmot ? { 'marmot.env': this.marmot.seedEnv() } : {}),
+                'config.yaml': hermesConfig.configYaml(platforms, plugins),
+                ...addons.files,
                 'webhook_subscriptions.json': webhook.subscriptions(
-                    this.marmot !== undefined,
+                    addons.webhookRoutes,
                 ),
             },
             secretFiles: {
@@ -207,18 +184,13 @@ export class Hermes extends pulumi.ComponentResource {
                           'api-server.env': pulumi.interpolate`API_SERVER_KEY=${this.apiServerKey}\n`,
                       }
                     : {}),
-                ...(this.githubToken
-                    ? {
-                          'github.env': pulumi.interpolate`GITHUB_TOKEN=${this.githubToken}\n`,
-                      }
-                    : {}),
                 // Named profiles do not fall back to pod env, so each gets its own `.env` copy.
                 ...(modelApiKey
                     ? {
                           'openai.env': pulumi.interpolate`OPENAI_API_KEY=${modelApiKey}\n`,
                       }
                     : {}),
-                ...webhook.secretFiles(),
+                ...addons.secretFiles,
                 ...profileKeys,
             },
         });
@@ -227,7 +199,8 @@ export class Hermes extends pulumi.ComponentResource {
     private createDeployment(
         hermesConfig: HermesConfig,
         webhook: HermesWebhook,
-        clusterAccess: ClusterAccess,
+        addons: AddonValues,
+        plugins: string[],
     ): void {
         const init = this.getInit();
         const ports: ServicePort[] = [
@@ -239,39 +212,31 @@ export class Hermes extends pulumi.ComponentResource {
         ];
         this.app.addDeployment({
             commandArgs: ['gateway', 'run'],
-            env: this.getEnv(webhook),
+            env: this.getEnv(webhook, addons),
             envSecret: {
                 HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: this.app.oidc
                     ? undefined
                     : this.dashboardPassword,
                 HERMES_DASHBOARD_BASIC_AUTH_SECRET: this.sessionSecret,
                 OPENAI_API_KEY: this.getAgentgatewayApiKey(),
-                ...(this.buzz ? this.buzz.envSecret() : {}),
                 ...webhook.envSecret(),
+                ...addons.envSecret,
             },
             healthCheck: { httpGet: { path: '/api/status' } },
             initContainers: [
                 init.seed(),
                 init.seedProfiles({
                     modelConfig: hermesConfig.modelConfig(),
-                    profileConfig: hermesConfig.profileConfig(),
+                    profileConfig: hermesConfig.profileConfig(
+                        plugins,
+                        addons.profileConfig,
+                    ),
                     profiles: this.profiles.join(','),
-                    routes: JSON.stringify(this.profileRoutes),
+                    routes: JSON.stringify(addons.profileRoutes),
                     sttConfig: hermesConfig.sttConfig(),
                 }),
                 init.seedRoutes(),
-                ...(this.args.imageGeneration
-                    ? [
-                          init.imageGen({
-                              url: this.args.imageGeneration.url,
-                              plugins: hermesConfig.plugins().join(','),
-                          }),
-                      ]
-                    : []),
-                init.kubectl(),
-                init.gh(),
-                ...(this.marmot ? [this.marmot.initContainer()] : []),
-                ...(this.buzz ? [this.buzz.initContainer()] : []),
+                ...addons.initContainers,
             ],
             ports,
             resources: {
@@ -279,20 +244,12 @@ export class Hermes extends pulumi.ComponentResource {
                 // Model loads (faster-whisper, Chromium) spike past idle ~750Mi; 3Gi OOM-killed during STT.
                 limits: { cpu: '2', memory: '6Gi' },
             },
-            serviceAccountName: clusterAccess.serviceAccount.metadata.name,
-            sidecars: this.marmot ? [this.marmot.sidecar()] : undefined,
+            serviceAccountName: addons.serviceAccountName,
+            sidecars: addons.sidecars.length > 0 ? addons.sidecars : undefined,
             volumeMounts: [
                 { mountPath: dataPath },
                 { name: 'config', mountPath: seedPath, readOnly: true },
-                // Connector decrypts inbound media under its TMPDIR; gateway shares the emptyDir.
-                ...(this.marmot
-                    ? [
-                          {
-                              name: this.marmot.mediaVolume,
-                              mountPath: this.marmot.mediaPath,
-                          },
-                      ]
-                    : []),
+                ...addons.volumeMounts,
             ],
             volumeOwnerUserId: runtimeUserId,
         });
@@ -300,6 +257,7 @@ export class Hermes extends pulumi.ComponentResource {
 
     private getEnv(
         webhook: HermesWebhook,
+        addons: AddonValues,
     ): Record<string, pulumi.Input<string> | undefined> {
         const oidcIssuer = this.app.oidc
             ? requireOutput(
@@ -311,23 +269,13 @@ export class Hermes extends pulumi.ComponentResource {
             ...(this.apiServerEnabled
                 ? { API_SERVER_HOST: '0.0.0.0', API_SERVER_PORT: String(apiServerPort) }
                 : {}),
-            ...(this.githubToken
-                ? {
-                      GIT_CONFIG_COUNT: '1',
-                      GIT_CONFIG_KEY_0: 'credential.https://github.com.helper',
-                      GIT_CONFIG_VALUE_0: '!gh auth git-credential',
-                  }
-                : {}),
-            FORGEJO_AGENT_LOGIN: webhook.agentLogin,
             HERMES_DASHBOARD: '1',
             HERMES_DASHBOARD_BASIC_AUTH_USERNAME: this.app.oidc ? undefined : 'admin',
             HERMES_DASHBOARD_OIDC_CLIENT_ID: this.app.oidc?.clientId,
             HERMES_DASHBOARD_OIDC_ISSUER: oidcIssuer,
             HERMES_DASHBOARD_PUBLIC_URL: this.app.network.getHttpEndpointInfo().url,
-            KUBECONFIG: `${seedPath}/kubeconfig`,
             ...webhook.env(),
-            ...(this.marmot ? this.marmot.gatewayEnv() : {}),
-            ...(this.buzz ? this.buzz.gatewayEnv() : {}),
+            ...addons.env,
         };
     }
 }

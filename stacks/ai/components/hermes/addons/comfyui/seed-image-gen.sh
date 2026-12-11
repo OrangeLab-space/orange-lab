@@ -54,4 +54,9 @@ fi
 set_key plugins.enabled \
     "[\"$(printf '%s' "$PLUGINS" | sed 's/,/","/g')\"]"
 
+# The root fallback above writes the config as root, so the backup is root-owned.
+if [ -n "${USER_ID:-}" ] && [ -d "$HERMES_HOME/backups" ]; then
+    chown -R "$USER_ID:$USER_ID" "$HERMES_HOME/backups"
+fi
+
 exit "$failed"

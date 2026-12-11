@@ -125,3 +125,11 @@ for name in "${profile_list[@]}"; do
     chown "$USER_ID:$USER_ID" "$DATA_PATH/profiles/$name/config.yaml"
     seed_profile_env "$name"
 done
+
+# `hermes config set` writes backups beside each config as this root step; hand
+# them to the runtime user or the gateway cannot rotate them later.
+for dir in "$DATA_PATH/backups" "$DATA_PATH/profiles"; do
+    if [ -d "$dir" ]; then
+        chown -R "$USER_ID:$USER_ID" "$dir"
+    fi
+done
