@@ -6,6 +6,7 @@ set -eu
 #   SEED_PATH        read-only seeded config volume
 #   USER_ID          uid/gid that owns the seeded files
 #   RECREATE_CONFIG  "true" overwrites config.yaml, otherwise only when missing
+#   ENV_FILES        comma-separated `*.env` files merged into the launch profile's .env
 
 mkdir -p "$DATA_PATH/workspace" "$DATA_PATH/scripts"
 
@@ -18,27 +19,6 @@ fi
 # Routes are not copied here: `webhook_subscriptions.json` is a map the dashboard
 # also writes, so the `seed-routes` step merges the deploy's routes into the
 # volume copy instead (this image has no JSON parser).
-
-# A route script has to sit under $DATA_PATH/scripts; the gateway resolves the
-# name against that directory and refuses a path outside it.
-if [ -f "$SEED_PATH/forgejo.py" ]; then
-    cp -f "$SEED_PATH/forgejo.py" "$DATA_PATH/scripts/forgejo.py"
-    chmod 755 "$DATA_PATH/scripts/forgejo.py"
-    chown "$USER_ID:$USER_ID" "$DATA_PATH/scripts/forgejo.py"
-fi
-
-# `image_generate` backend: re-copied every start, so an image upgrade replaces it.
-if [ -f "$SEED_PATH/image_gen_comfyui.py" ]; then
-    mkdir -p "$DATA_PATH/plugins/image_gen/comfyui"
-    cp -f "$SEED_PATH/image_gen_comfyui.py" "$DATA_PATH/plugins/image_gen/comfyui/__init__.py"
-    cp -f "$SEED_PATH/image_gen_comfyui.yaml" "$DATA_PATH/plugins/image_gen/comfyui/plugin.yaml"
-    if [ -f "$SEED_PATH/image_gen_workflow.json" ]; then
-        cp -f "$SEED_PATH/image_gen_workflow.json" "$DATA_PATH/plugins/image_gen/comfyui/workflow.json"
-    else
-        rm -f "$DATA_PATH/plugins/image_gen/comfyui/workflow.json"
-    fi
-    chown -R "$USER_ID:$USER_ID" "$DATA_PATH/plugins/image_gen"
-fi
 
 [ -s "$DATA_PATH/SOUL.md" ] || cp "$SEED_PATH/SOUL.md" "$DATA_PATH/SOUL.md"
 
@@ -57,10 +37,11 @@ seed_env_into() {
     chown "$USER_ID:$USER_ID" "$target"
 }
 
-seed_env_into "$SEED_PATH/github.env" "$DATA_PATH/.env"
-seed_env_into "$SEED_PATH/forgejo.env" "$DATA_PATH/.env"
-seed_env_into "$SEED_PATH/api-server.env" "$DATA_PATH/.env"
-seed_env_into "$SEED_PATH/marmot.env" "$DATA_PATH/.env"
+printf '%s\n' "${ENV_FILES:-}" | tr ',' '\n' | while IFS= read -r name; do
+    if [ -n "$name" ]; then
+        seed_env_into "$SEED_PATH/$name" "$DATA_PATH/.env"
+    fi
+done
 
 # Named profiles are seeded by `seed-profiles`, which also creates them: their
 # `.env` belongs to that step so a profile created during this start gets its key

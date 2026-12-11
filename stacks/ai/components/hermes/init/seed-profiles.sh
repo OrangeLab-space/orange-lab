@@ -68,13 +68,6 @@ chown "$USER_ID:$USER_ID" "$DATA_PATH/config.yaml"
 seed_profile_config() {
     local name=$1
     local dir="$DATA_PATH/profiles/$name"
-    local plugin_src="$DATA_PATH/plugins/image_gen/comfyui"
-    local plugin_dst="$dir/plugins/image_gen/comfyui"
-
-    if [ -d "$plugin_src" ]; then
-        mkdir -p "$plugin_dst"
-        cp -R "$plugin_src/." "$plugin_dst/"
-    fi
 
     while IFS=$'\t' read -r key value; do
         [ -n "$key" ] || continue
@@ -83,10 +76,6 @@ seed_profile_config() {
 
     mkdir -p "$dir/workspace"
     hermes -p "$name" config set terminal.cwd "$dir/workspace"
-
-    if [ -f "$plugin_dst/workflow.json" ]; then
-        hermes -p "$name" config set image_gen.comfyui.workflow_file "$plugin_dst/workflow.json"
-    fi
 
     chown "$USER_ID:$USER_ID" "$DATA_PATH/profiles"
     chown -R "$USER_ID:$USER_ID" "$dir"

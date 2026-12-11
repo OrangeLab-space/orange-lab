@@ -24,8 +24,9 @@ export class HermesInit {
     /**
      * Copies the seeded profile files into the writable volume when they are
      * missing, so upgrades never overwrite what the agent or the dashboard wrote.
+     * `envFiles` are the `*.env` files merged into the launch profile's `.env`.
      */
-    seed(): InitContainerSpec {
+    seed(envFiles: readonly string[]): InitContainerSpec {
         const { dataPath, recreateConfig, runtimeUserId, seedPath } = this.args;
         return {
             name: 'seed-profile',
@@ -33,6 +34,7 @@ export class HermesInit {
             command: ['sh', '-c', readScript('seed-profile.sh')],
             env: {
                 DATA_PATH: dataPath,
+                ENV_FILES: envFiles.join(','),
                 RECREATE_CONFIG: String(recreateConfig),
                 SEED_PATH: seedPath,
                 USER_ID: String(runtimeUserId),

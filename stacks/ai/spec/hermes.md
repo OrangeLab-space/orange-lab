@@ -16,6 +16,10 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Each addon keeps its scripts beside its TypeScript, read with
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
+- An addon that owns files on the volume copies them in its own init step
+  (`addons/forgejo/seed-forgejo.sh`, `addons/comfyui/seed-image-gen.sh`). A
+  `*.env` file it contributes is merged into the launch profile's `.env` by
+  `seed-profile.sh`, which receives the names through `ENV_FILES`.
 - Env from `addons` follows the core env in the pod, and `.env` files a deploy
   seeds win over pod env at load: one owner per setting.
 
@@ -140,10 +144,9 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   any operator-authored routes (such as `chat_id` group routes) intact.
 - For each name in `hermes:profiles`, if `profiles/<name>/` does not exist yet it
   runs `hermes profile create <name> --no-alias` (which copies the launch profile's
-  `model` block, stock `SOUL.md`, and bundled skills), copies the ComfyUI plugin
-  when enabled, creates `workspace/`, and seeds `plugins.enabled`, `stt`, `tts`,
-  `image_gen`, and `terminal.cwd`. Those config keys are seeded only at creation
-  so dashboard edits survive restarts.
+  `model` block, stock `SOUL.md`, and bundled skills), creates `workspace/`, and
+  seeds `plugins.enabled`, `stt`, `tts`, `image_gen`, and `terminal.cwd`. Those
+  config keys are seeded only at creation so dashboard edits survive restarts.
 - Each listed profile's `.env` is updated on every start with `OPENAI_API_KEY`
   (named profiles do not fall back to the pod env under multiplex) and, when
   agentgateway is enabled, `API_SERVER_KEY` (for `/p/<name>/v1`), keeping other

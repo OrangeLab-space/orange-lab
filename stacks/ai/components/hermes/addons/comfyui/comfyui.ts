@@ -18,7 +18,7 @@ export class ComfyUi implements HermesAddon {
     ) {}
 
     initContainers(enabledPlugins: readonly string[]): InitContainerSpec[] {
-        const { dataPath, image, runtimeUserId } = this.ctx;
+        const { dataPath, image, runtimeUserId, seedPath } = this.ctx;
         return [
             {
                 name: 'seed-image-gen',
@@ -33,10 +33,14 @@ export class ComfyUi implements HermesAddon {
                     HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
                     HERMES_HOME: dataPath,
                     PLUGINS: enabledPlugins.join(','),
+                    SEED_PATH: seedPath,
                     USER_NAME: 'hermes',
                     USER_ID: String(runtimeUserId),
                 },
-                volumeMounts: [{ mountPath: dataPath }],
+                volumeMounts: [
+                    { mountPath: dataPath },
+                    { name: 'config', mountPath: seedPath, readOnly: true },
+                ],
                 // Four `hermes config set` calls; one CLI start peaks at ~73 MiB,
                 // above the 64Mi default for init containers.
                 resources: {

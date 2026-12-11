@@ -1,4 +1,4 @@
-import { config } from '@orangelab/pulumi';
+import { config, InitContainerSpec } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +19,32 @@ export class Forgejo implements HermesAddon {
     constructor(private readonly ctx: AddonContext) {
         this.token = config.getSecret(ctx.appName, 'FORGEJO_TOKEN');
         this.agentLogin = config.get(ctx.appName, 'forgejo/agentLogin') ?? 'agent';
+    }
+
+    /** The gateway resolves a route script from the volume, so seed it there. */
+    initContainers(): InitContainerSpec[] {
+        if (!this.token) return [];
+        const { dataPath, runtimeUserId, seedPath } = this.ctx;
+        return [
+            {
+                name: 'seed-forgejo',
+                image: 'alpine:3.24',
+                command: [
+                    'sh',
+                    '-c',
+                    readFileSync(join(__dirname, 'seed-forgejo.sh'), 'utf8'),
+                ],
+                env: {
+                    DATA_PATH: dataPath,
+                    SEED_PATH: seedPath,
+                    USER_ID: String(runtimeUserId),
+                },
+                volumeMounts: [
+                    { mountPath: dataPath },
+                    { name: 'config', mountPath: seedPath, readOnly: true },
+                ],
+            },
+        ];
     }
 
     /** Enabled only while a token is configured: without one, a reply cannot post. */

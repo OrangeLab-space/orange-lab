@@ -203,6 +203,11 @@ export class Hermes extends pulumi.ComponentResource {
         plugins: string[],
     ): void {
         const init = this.getInit();
+        const envFiles = [
+            ...(this.apiServerKey ? ['api-server.env'] : []),
+            ...Object.keys(addons.files).filter(name => name.endsWith('.env')),
+            ...Object.keys(addons.secretFiles).filter(name => name.endsWith('.env')),
+        ];
         const ports: ServicePort[] = [
             { name: 'http', port: 9119 },
             { exposure: 'internal', name: 'webhook', port: webhook.port },
@@ -224,7 +229,7 @@ export class Hermes extends pulumi.ComponentResource {
             },
             healthCheck: { httpGet: { path: '/api/status' } },
             initContainers: [
-                init.seed(),
+                init.seed(envFiles),
                 init.seedProfiles({
                     modelConfig: hermesConfig.modelConfig(),
                     profileConfig: hermesConfig.profileConfig(
