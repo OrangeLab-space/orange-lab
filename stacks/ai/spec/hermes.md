@@ -11,8 +11,8 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   own setup, dashboard or CLI writes stays Hermes-owned.
 - The core (`hermes.ts`, `config.ts`, `hermes-init.ts`) never names an addon:
   `addons/index.ts` picks the enabled ones and `collectAddons` merges them.
-  `cluster` is always on; `github` and `forgejo` contribute nothing while their
-  token is unset.
+  `cluster` is always on; `github`, `forgejo`, `marmot` and `buzz` are opt-in
+  via `<name>/enabled`.
 - Each addon keeps its scripts beside its TypeScript, read with
   `readFileSync(join(__dirname, …))`, and reads its own `config` keys by
   `appName`. ConfigMap keys stay flat (a key cannot carry a `/` path).
@@ -45,15 +45,18 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   profile when the account has none, or when the config differs from the values
   recorded in `dev/profile-seed.json`. A change made elsewhere is kept across
   restarts; changing the config publishes again.
-- `wn-agent bootstrap` creates the identity when missing and publishes the key
-  package. Creating with `--no-publish-key-package` leaves invites failing with
-  `there is no usable inbox relay for npub`; `scripts/wn-agent-npub.sh` bootstraps
-  the connector home and prints its npub.
-- `allowedUsers` and `welcomerAllowlist` are read from the gateway process
-  environment and seeded into the launch profile's `.env`, so a hand edit there
-  cannot override the configured list. Both gate intake before routing: a
-  `profile_routes` entry selects the profile that answers, it does not authorize a
-  sender.
+- The sidecar runs `wn-agent bootstrap` once the control socket is up, so the
+  account exists and its key package is published. The connector generates its
+  keypair in the home on first start; a fresh volume gets a new npub, and group
+  memberships are MLS state that need a re-invite. Creating with
+  `--no-publish-key-package` leaves invites failing with
+  `there is no usable inbox relay for npub`; `scripts/wn-agent-npub.sh` prints the
+  host-side npub.
+- `marmot/allowedUsers` is a YAML list read from config, converted to hex, and
+  seeded into the launch profile's `.env`; the same list is mirrored into
+  `wn-agent`'s welcomer allowlist, so message senders may also invite it. The
+  list gates intake before routing: a `profile_routes` entry selects the profile
+  that answers, it does not authorize a sender.
 - Match fields on one route combine with AND, and the most specific matching route
   wins (`user_id` 16, `thread_id` 8, `chat_id` 4, `guild_id` 2); an unmatched
   message stays with `default`. `marmot/homeChannel` belongs to the launch profile
@@ -139,7 +142,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   entry's `limits.context` is the source. Weighted and conditional virtual models
   report the target's limits; failover models do so from agentgateway v1.8.1.
   Do not pin `model.context_length` in the deploy.
-- `hermes:reasoning-effort` (default `medium`) is deploy-owned: `seed-profiles`
+- `hermes:modelReasoningEffort` (default `medium`) is deploy-owned: `seed-profiles`
   re-applies `agent.reasoning_effort` on every start for the launch profile and
   every named profile. Local OpenAI-compatible endpoints receive it as the
   top-level `reasoning_effort`; use a level the route's chat template accepts,
@@ -159,7 +162,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   on every start (calling `init/merge-routes.py` for the JSON route merge). It
   sets `gateway.multiplex_profiles: true` and reconciles `profile-<name>` entries
   in the launch profile's `gateway.profile_routes` from `hermes:marmot/npubs`
-  (`profile=<npub>` list, ignored when `hermes:marmot/enabled` is false), keeping
+  (`profile: npub` map, ignored when `hermes:marmot/enabled` is false), keeping
   any operator-authored routes (such as `chat_id` group routes) intact.
 - For each name in `hermes:profiles`, if `profiles/<name>/` does not exist yet it
   runs `hermes profile create <name> --no-alias` (which copies the launch profile's

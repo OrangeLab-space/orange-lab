@@ -43,12 +43,9 @@ export class Buzz implements HermesAddon {
     env(): Record<string, pulumi.Input<string> | undefined> {
         const appName = this.ctx.appName;
         return {
-            BUZZ_ALLOW_ALL_USERS: String(
-                config.requireBoolean(appName, 'buzz/allowAllUsers'),
-            ),
             BUZZ_ALLOWED_USERS: config
-                .getCommaSeparated(appName, 'buzz/allowedUsers')
-                ?.join(','),
+                .requireStringList(appName, 'buzz/allowedUsers')
+                .join(','),
             BUZZ_CLI_PATH: this.bin,
             BUZZ_RELAY_URL: config.require(appName, 'buzz/relayUrl'),
         };

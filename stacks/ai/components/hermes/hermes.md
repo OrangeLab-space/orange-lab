@@ -172,7 +172,8 @@ image-generation settings, keeps Hermes' default `SOUL.md` (`hermes:soulFile` ap
 to `default` only), and stays editable in the dashboard afterwards.
 
 ```sh
-pulumi config set hermes:profiles alice,bob
+pulumi config set --path 'hermes:profiles[0]' alice
+pulumi config set --path 'hermes:profiles[1]' bob
 pulumi up
 ```
 
@@ -278,11 +279,11 @@ Each repository needs its own hook; the route serves all of them.
 ## White Noise connector
 
 ```sh
-# Adds the application's one connector; nothing secret to set
+# Adds the application's one connector
 pulumi config set hermes:marmot/enabled true
-# npub or 64-char hex, comma-separated; empty denies everyone
-pulumi config set hermes:marmot/welcomerAllowlist <npub>
-pulumi config set hermes:marmot/allowedUsers <npub>
+# Who may message it, as a YAML list; the same accounts may invite it
+pulumi config set --path 'hermes:marmot/allowedUsers[0]' <npub>
+pulumi config set --path 'hermes:marmot/allowedUsers[1]' <npub>
 # Public Nostr profile published for the account; the defaults live in Pulumi.yaml
 # pulumi config set hermes:marmot/profile/name '<name>'
 # pulumi config set hermes:marmot/profile/picture '<url>'
@@ -290,31 +291,33 @@ pulumi up
 ```
 
 One account serves the whole application and is owned by the `default` profile.
-Invite it to every group that should reach the agent; the script prints its npub:
+The connector generates its keypair in the volume on first start; a fresh volume
+gets a new npub, and group memberships are MLS state on the volume, so both need
+a re-invite. Invite it to every group that should reach the agent; the script
+prints its npub:
 
 ```sh
 ./scripts/wn-agent-npub.sh
 ```
 
-- `welcomerAllowlist`: who may invite the agent into a group.
-- `allowedUsers`: who may message it; `allowAllUsers` defaults to false.
-- Both lists gate every chat before routing; a route cannot widen them.
+- `allowedUsers`: who may message it; the same accounts may invite it into
+  groups. Required; there is no allow-all mode.
+- The list gates every chat before routing; a route cannot widen it.
 
 A named profile does not get its own npub or connector. Route a sender's messages
-to a profile listed in `hermes:profiles` via `hermes:marmot/npubs` (a list of
-`profile=<npub>` or 64-char hex entries; ignored while `hermes:marmot/enabled` is
-false):
+to a profile listed in `hermes:profiles` via `hermes:marmot/npubs` (a map of
+profile to npub or 64-char hex; ignored while `hermes:marmot/enabled` is false):
 
 ```yaml
 hermes:marmot/npubs:
-    - alice=npub1...
-    - bob=npub1...
+    alice: npub1...
+    bob: npub1...
 ```
 
 Or via the CLI:
 
 ```sh
-pulumi config set --path 'hermes:marmot/npubs[0]' 'alice=npub1...'
+pulumi config set --path 'hermes:marmot/npubs.alice' 'npub1...'
 pulumi up
 ```
 
@@ -361,7 +364,8 @@ and keeps this agent's memory, tools and cron. Configure the key, then admit it.
 ```sh
 pulumi config set hermes:buzz/relayUrl https://buzz.example.com
 pulumi config set --secret hermes:buzz/privateKey <nsec>
-pulumi config set hermes:buzz/allowedUsers <npub>
+# Who may talk to it, as a YAML list; required
+pulumi config set --path 'hermes:buzz/allowedUsers[0]' <npub>
 pulumi config set hermes:buzz/enabled true
 pulumi up
 ```
@@ -387,7 +391,8 @@ See [buzz.md](../../../nostr/components/buzz/buzz.md#members-and-invites).
 
 - The agent watches every channel it belongs to and answers only when mentioned;
   DMs always dispatch.
-- `allowedUsers` gates senders and inbound files; empty denies everyone.
+- `allowedUsers` gates senders and inbound files; required, with no allow-all
+  mode.
 - Slow channels down to final answers on the dashboard:
   `display.platforms.buzz.interim_assistant_messages: false` and
   `tool_progress: off`.

@@ -196,6 +196,27 @@ config:
     hermes:hostname: hermes
     hermes:image: nousresearch/hermes-agent:v0.23.6
     hermes:storageSize: 5Gi
+    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
+    hermes:soulFile: components/hermes/SOUL-admin.md
+    # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
+    #
+    # hermes:auth: pocket
+    # hermes:auth/clientId: CLIENT_ID
+    # Pocket ID groups allowed to sign in (unset = unrestricted)
+    hermes:auth/allowedGroups: admin,hermes-admin
+    #
+    # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
+    # When set, the deploy re-applies the model block on every start.
+    # hermes:model: assistant
+    #
+    # Main-model thinking level; local routes receive it as reasoning_effort.
+    # Use a level the model's chat template accepts.
+    hermes:modelReasoningEffort: medium
+    # Proxies allowed to set X-Forwarded-* for the dashboard (Pocket ID login).
+    # These are the k3s defaults; override for a cluster with custom CIDRs.
+    hermes:trustedProxies: '10.42.0.0/16,10.43.0.0/16'
+    # Re-copy the seeded config.yaml on the next deploy, discarding dashboard edits.
+    hermes:recreateConfig: false
     hermes:cluster/kubectlVersion: v1.36.6
     # GitHub CLI and git credentials for github.com; read-only Contents is
     # enough to start. Enable it when the token is set.
@@ -217,61 +238,47 @@ config:
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
     #
-    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
-    hermes:soulFile: components/hermes/SOUL-admin.md
-    # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
-    # hermes:auth: pocket
-    # hermes:auth/clientId: CLIENT_ID
-    # Pocket ID groups allowed to sign in (unset = unrestricted)
-    hermes:auth/allowedGroups: admin,hermes-admin
-    # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
-    # When set, the deploy re-applies the model block on every start.
-    # hermes:model: assistant
-    #
-    # Main-model thinking level; local routes receive it as reasoning_effort.
-    # Use a level the model's chat template accepts.
-    hermes:modelReasoningEffort: medium
-    #
-    # Additional profiles to create at pod start, comma-separated. To also expose a
+    # Additional profiles to create at pod start, as a YAML list. To also expose a
     # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
     # entry (see components/hermes/hermes.md).
-    # hermes:profiles: alice,bob
+    # hermes:profiles:
+    #     - alice
+    #     - bob
     #
     # White Noise (Marmot/Nostr) connector as a sidecar; one account serves the
     # whole application, owned by the default profile.
     hermes:marmot/enabled: false
     hermes:marmot/version: 0.14.0
-    # Contact allowlists: npub or 64-char hex, comma-separated; empty denies all.
-    # hermes:marmot/welcomerAllowlist: <npub>
-    # hermes:marmot/allowedUsers: <npub>
-    # Map named profiles to White Noise sender npubs (list of 'profile=npub1...' or
-    # 64-char hex). Ignored when marmot/enabled is false.
+    # Who may message the agent, as a YAML list of npub or 64-char hex; the same
+    # accounts may invite it. Required when marmot/enabled is true.
+    # hermes:marmot/allowedUsers:
+    #     - npub1...
+    #
+    # Map named profiles to the sender npub each answers; keys must be listed in
+    # hermes:profiles. Ignored when marmot/enabled is false.
     # hermes:marmot/npubs:
-    #     - alice=npub1...
+    #     alice: npub1...
+    #
     # Default group for cron and `hermes send` from the default profile; the chat
     # id of a group the account was invited to.
     # hermes:marmot/homeChannel: <group-id-hex>
+    #
     # Public Nostr profile published for the account at start; picture is a URL.
     hermes:marmot/profile/name: OrangeLab Assistant
     hermes:marmot/profile/picture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
-    hermes:marmot/allowAllUsers: false
     #
     # Buzz workspace connector: the gateway joins a relay as its own account.
     hermes:buzz/enabled: false
     # sprig image carrying the `buzz` CLI the adapter shells out to; pin by digest.
     hermes:buzz/cli/image: ghcr.io/block/buzz-sprig@sha256:1c4662055629397b08bb04979b2424845be103a93a1b6d6a01798364c2c7670a
-    hermes:buzz/allowAllUsers: false
     # Relay URL and the agent's key, whose identity must already be a relay member.
     # hermes:buzz/relayUrl: https://buzz.example.com
     # hermes:buzz/privateKey: <nsec>
-    # Who may talk to the agent: npub or 64-char hex, comma-separated; empty denies all.
-    # hermes:buzz/allowedUsers: <npub>
     #
-    # Proxies allowed to set X-Forwarded-* for the dashboard (Pocket ID login).
-    # These are the k3s defaults; override for a cluster with custom CIDRs.
-    hermes:trustedProxies: '10.42.0.0/16,10.43.0.0/16'
-    # Re-copy the seeded config.yaml on the next deploy, discarding dashboard edits.
-    hermes:recreateConfig: false
+    # Who may talk to the agent, as a YAML list of npub or 64-char hex.
+    # hermes:buzz/allowedUsers:
+    #     - npub1...
+    #
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>
     # Shared HMAC secret for the webhook listener and every route without its own

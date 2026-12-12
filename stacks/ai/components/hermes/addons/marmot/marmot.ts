@@ -13,13 +13,14 @@ import { AddonContext, HermesAddon, ProfileRoute } from '../../addon';
 import { getMarmotProfileRoutes } from './profile-routes';
 
 /**
- * The marmot gateway compares raw hex, so a config list becomes:
- *   " npub1abc… , , npub1def… ,"  ->  "<hex>,<hex>"
+ * The marmot gateway compares raw hex, so the configured npubs become a
+ * comma-separated hex list. The same accounts may invite the agent: the inviter
+ * allowlist mirrors the sender allowlist.
  */
-function accountIdList(appName: string, key: string): string | undefined {
+function allowedUsersHex(appName: string): string {
     return config
-        .getCommaSeparated(appName, key)
-        ?.map(entry => toHexPubkey(entry, `${appName}:${key}`))
+        .requireStringList(appName, 'marmot/allowedUsers')
+        .map(entry => toHexPubkey(entry, `${appName}:marmot/allowedUsers`))
         .join(',');
 }
 
@@ -89,20 +90,18 @@ export class Marmot implements HermesAddon {
     }
 
     /**
-     * Allowlists, home channel and the connector's location, read by the gateway
+     * Allowlist, home channel and the connector's location, read by the gateway
      * from its own env. `gateway setup` judges the platform by env alone.
      */
     env(): Record<string, pulumi.Input<string> | undefined> {
         const appName = this.ctx.appName;
+        const allowedUsers = allowedUsersHex(appName);
         return {
             MARMOT_AGENT_SOCKET: this.socket,
             MARMOT_HOME: this.home,
-            MARMOT_ALLOW_ALL_USERS: String(
-                config.requireBoolean(appName, 'marmot/allowAllUsers'),
-            ),
-            MARMOT_ALLOWED_USERS: accountIdList(appName, 'marmot/allowedUsers'),
+            MARMOT_ALLOWED_USERS: allowedUsers,
             MARMOT_HOME_CHANNEL: config.get(appName, 'marmot/homeChannel'),
-            MARMOT_WELCOMER_ALLOWLIST: accountIdList(appName, 'marmot/welcomerAllowlist'),
+            MARMOT_WELCOMER_ALLOWLIST: allowedUsers,
         };
     }
 
