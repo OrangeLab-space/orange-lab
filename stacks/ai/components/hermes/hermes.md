@@ -79,13 +79,19 @@ every start, so a Speaches STT model change reaches existing installs.
 ### Files
 
 ```sh
-# config.yaml and SOUL.md are seeded on first start, then owned by the dashboard/agent
-# Point at your own SOUL.md before the first deploy
+# config.yaml is seeded on first start, then owned by the dashboard/agent
+# Override the base SOUL.md before the first deploy
 pulumi config set hermes:soulFile <path>
 
 # Re-copy the seeded config.yaml, discarding dashboard edits
 pulumi config set hermes:recreateConfig true
 ```
+
+The base `SOUL.md` is seeded on first start. Enabled addons append their
+instructions inside a marked block on every start: cluster access adds the
+read-only operator rules, and Speaches adds the voice-note rule. Edits outside
+that block are preserved, and disabling an addon removes its own text on the next
+deploy.
 
 ### Access
 
@@ -179,8 +185,9 @@ to the agent, not a chat model.
 
 `hermes:profiles` creates named profiles at pod start (no manual dashboard creation
 required). Each new profile copies the launch profile's model, plugins, speech and
-image-generation settings, keeps Hermes' default `SOUL.md` (`hermes:soulFile` applies
-to `default` only), and stays editable in the dashboard afterwards.
+image-generation settings, keeps Hermes' default `SOUL.md`, and receives the same
+addon fragments as the default profile. Profiles created in the dashboard keep the
+stock persona and are not touched. They stay editable in the dashboard afterwards.
 
 ```sh
 pulumi config set --path 'hermes:profiles[0]' alice

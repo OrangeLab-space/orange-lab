@@ -59,6 +59,8 @@ export interface HermesAddon {
     /** Cluster endpoints, keyed as they appear in `endpoints.cluster`. */
     endpoints?: () => Record<string, pulumi.Input<string>>;
     serviceAccountName?: () => pulumi.Input<string> | undefined;
+    /** Standing instruction appended to each managed profile's `SOUL.md`. */
+    soulFragment?: () => string | undefined;
 }
 
 /** Everything the enabled addons contribute, already merged by the core. */
@@ -75,6 +77,7 @@ export interface AddonValues {
     secretFiles: Record<string, pulumi.Input<string>>;
     serviceAccountName?: pulumi.Input<string>;
     sidecars: SidecarSpec[];
+    soulFragments: string[];
     volumeMounts: VolumeMount[];
     webhookRoutes: Record<string, Record<string, unknown>>;
 }
@@ -107,6 +110,10 @@ export function collectAddons(
             .find(addon => addon.serviceAccountName)
             ?.serviceAccountName?.(),
         sidecars: collect(addon => addon.sidecars?.() ?? []),
+        soulFragments: collect(addon => {
+            const fragment = addon.soulFragment?.();
+            return fragment ? [fragment] : [];
+        }),
         volumeMounts: collect(addon => addon.volumeMounts?.() ?? []),
         webhookRoutes: merge(addons.map(addon => addon.webhookRoutes?.() ?? {})),
     };

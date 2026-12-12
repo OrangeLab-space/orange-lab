@@ -32,6 +32,13 @@ current-context: in-cluster
 const read = ['get', 'list', 'watch'];
 
 /**
+ * Appended to every managed profile's SOUL while the agent can reach the
+ * cluster. The stock Hermes persona stays as the base; this adds the operator
+ * posture and the limits of the deploy's read-only ServiceAccount.
+ */
+const soulFragment = readFileSync(join(__dirname, 'SOUL-fragment.md'), 'utf8');
+
+/**
  * Read-only cluster visibility: enough to inspect and diagnose every workload
  * without being able to change anything. Secrets, exec and pod creation are
  * deliberately absent, so the agent can neither read credentials nor reach a
@@ -299,5 +306,9 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
 
     serviceAccountName(): pulumi.Input<string> | undefined {
         return this.enabled ? this.ctx.appName : undefined;
+    }
+
+    soulFragment(): string | undefined {
+        return this.enabled ? soulFragment : undefined;
     }
 }

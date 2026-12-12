@@ -177,6 +177,15 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `model` block, stock `SOUL.md`, and bundled skills), creates `workspace/`, and
   seeds `plugins.enabled`, `stt`, `tts`, `image_gen`, and `terminal.cwd`. Those
   config keys are seeded only at creation so dashboard edits survive restarts.
+- `init/seed-soul.py` seeds `SOUL.md` when missing and rewrites the enabled addons'
+  fragments into the launch profile and every profile in `hermes:profiles` on each
+  start, between `<!-- orangelab:addons:start -->` markers. Edits outside the block
+  survive; disabling cluster access or Speaches removes that addon's text. Profiles
+  created in the dashboard are not touched. An earlier deploy-owned SOUL that still
+  has the `# OrangeLab cluster operator` heading and no markers is replaced once
+  with the stock base. The prose lives in `addons/cluster/SOUL-fragment.md` and
+  `SOUL-fragment-voice.md`; the core renders the enabled fragments into
+  `soul-fragments.md`.
 - Each listed profile's `.env` is updated on every start with `OPENAI_API_KEY`
   (named profiles do not fall back to the pod env under multiplex) and, when
   agentgateway is enabled, `API_SERVER_KEY` (for `/p/<name>/v1`), keeping other

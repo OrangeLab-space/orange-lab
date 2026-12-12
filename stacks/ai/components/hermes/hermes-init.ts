@@ -102,6 +102,35 @@ export class HermesInit {
     }
 
     /**
+     * Merges the deploy's SOUL fragments into the launch profile and every
+     * profile named in `hermes:profiles`. The base and the user's edits are
+     * kept; only the marked block is rewritten, so an addon that turns off
+     * removes its own instructions on the next start.
+     */
+    seedSoul(profiles: string): InitContainerSpec {
+        const { dataPath, image, runtimeUserId, seedPath } = this.args;
+        return {
+            name: 'seed-soul',
+            image,
+            command: ['/opt/hermes/.venv/bin/python3', '-c', readScript('seed-soul.py')],
+            env: {
+                DATA_PATH: dataPath,
+                PROFILES: profiles,
+                SEED_PATH: seedPath,
+                USER_ID: String(runtimeUserId),
+            },
+            volumeMounts: [
+                { mountPath: dataPath },
+                { name: 'config', mountPath: seedPath, readOnly: true },
+            ],
+            resources: {
+                requests: { cpu: '10m', memory: '32Mi' },
+                limits: { cpu: '200m', memory: '128Mi' },
+            },
+        };
+    }
+
+    /**
      * Merges the seeded webhook routes into the volume. A route is the deploy's
      * to declare, so it has to reach an existing install on a plain `pulumi up` —
      * copying the file only when it is missing leaves an old route answering

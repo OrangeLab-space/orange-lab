@@ -9,7 +9,7 @@ import * as pulumi from '@pulumi/pulumi';
 import { ComfyUIConnection } from '../comfyui/comfyui';
 import { AddonContext, AddonValues, collectAddons } from './addon';
 import { buildAddons } from './addons';
-import { HermesConfig, SpeechSettings } from './config';
+import { HermesConfig, renderSoulFragments, SpeechSettings } from './config';
 import { HermesInit } from './hermes-init';
 import { getHermesProfiles } from './profiles';
 import { HermesWebhook } from './webhook';
@@ -86,9 +86,7 @@ export class Hermes extends pulumi.ComponentResource {
             dataPath,
             speech: args.speech,
         });
-        const plugins = [
-            ...new Set(addons.flatMap(addon => addon.plugins?.() ?? [])),
-        ];
+        const plugins = [...new Set(addons.flatMap(addon => addon.plugins?.() ?? []))];
         const addonValues = collectAddons(addons, plugins);
         this.webhookSecret = webhook.secret;
         if (!this.app.oidc) {
@@ -163,6 +161,7 @@ export class Hermes extends pulumi.ComponentResource {
     ): void {
         const modelApiKey = this.getAgentgatewayApiKey();
         const platforms = { webhook: webhook.configBlock(), ...addons.platforms };
+        const voiceSoul = hermesConfig.soulFragment();
         const profileKeys = Object.fromEntries(
             Object.entries(this.args.apiServerProfileKeys ?? {}).map(([profile, key]) => [
                 `api-server-${profile}.env`,
@@ -174,9 +173,11 @@ export class Hermes extends pulumi.ComponentResource {
                 ...hermesConfig.staticFiles(),
                 'config.yaml': hermesConfig.configYaml(platforms, plugins),
                 ...addons.files,
-                'webhook_subscriptions.json': webhook.subscriptions(
-                    addons.webhookRoutes,
-                ),
+                'soul-fragments.md': renderSoulFragments([
+                    ...addons.soulFragments,
+                    ...(voiceSoul ? [voiceSoul] : []),
+                ]),
+                'webhook_subscriptions.json': webhook.subscriptions(addons.webhookRoutes),
             },
             secretFiles: {
                 ...(this.apiServerKey
@@ -241,6 +242,7 @@ export class Hermes extends pulumi.ComponentResource {
                     routes: JSON.stringify(addons.profileRoutes),
                     sttConfig: hermesConfig.sttConfig(),
                 }),
+                init.seedSoul(this.profiles.join(',')),
                 init.seedRoutes(),
                 ...addons.initContainers,
             ],

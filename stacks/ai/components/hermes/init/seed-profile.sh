@@ -20,7 +20,8 @@ fi
 # also writes, so the `seed-routes` step merges the deploy's routes into the
 # volume copy instead (this image has no JSON parser).
 
-[ -s "$DATA_PATH/SOUL.md" ] || cp "$SEED_PATH/SOUL.md" "$DATA_PATH/SOUL.md"
+# `SOUL.md` is seeded and merged by `seed-soul`, which runs in the app image and
+# only rewrites the addon block. The rest of the persona stays user-owned.
 
 # Hermes strips credentials from tool subprocesses, so each token also lives in
 # .env, where the bundled skill for that host reads it. A key that comes from a
@@ -47,4 +48,4 @@ done
 # `.env` belongs to that step so a profile created during this start gets its key
 # in the same run.
 
-chown -R "$USER_ID:$USER_ID" "$DATA_PATH/workspace" "$DATA_PATH/config.yaml" "$DATA_PATH/SOUL.md"
+chown -R "$USER_ID:$USER_ID" "$DATA_PATH/workspace" "$DATA_PATH/config.yaml"

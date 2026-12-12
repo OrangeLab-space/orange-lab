@@ -19,6 +19,18 @@ export interface HermesConfigArgs {
 }
 
 /**
+ * Appended while this deployment transcribes inbound audio itself. A profile
+ * that receives text from a phone or a hosted recognizer needs no such rule.
+ */
+const voiceSoulFragment = readFileSync(join(__dirname, 'SOUL-fragment-voice.md'), 'utf8');
+
+/** Fragments are collected by the core and written as one seed file. */
+export function renderSoulFragments(fragments: readonly string[]): string {
+    const blocks = fragments.map(fragment => fragment.trim()).filter(Boolean);
+    return blocks.length === 0 ? '' : `${blocks.join('\n\n')}\n`;
+}
+
+/**
  * Launch `config.yaml` and shared per-profile seed config. The model block is
  * re-applied on every start when `model` is set; other settings are seeded once.
  */
@@ -97,6 +109,11 @@ export class HermesConfig {
     /** Main-model thinking level, re-applied on every start. */
     modelReasoningEffort(): string {
         return config.require(this.name, 'modelReasoningEffort');
+    }
+
+    /** The voice-note rule, only while this deploy has a speech-to-text model. */
+    soulFragment(): string | undefined {
+        return this.args.speech ? voiceSoulFragment : undefined;
     }
 
     /** JSON `model` block for the init step that re-applies it on every start. */

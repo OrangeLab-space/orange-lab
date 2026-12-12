@@ -196,8 +196,9 @@ config:
     hermes:hostname: hermes
     hermes:image: nousresearch/hermes-agent:v0.23.6
     hermes:storageSize: 5Gi
-    # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
-    hermes:soulFile: components/hermes/SOUL-admin.md
+    # Base SOUL.md seeded into the default profile; addon fragments are appended
+    # inside a marked block on every start. Relative paths resolve from stacks/ai.
+    hermes:soulFile: components/hermes/SOUL.md
     # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
     #
     # hermes:auth: pocket
@@ -243,9 +244,11 @@ config:
     # comments and wakes on a thread it opened or a comment mentioning @<login>.
     # hermes:forgejo/agentLogin: agent
     #
-    # Additional profiles to create at pod start, as a YAML list. To also expose a
-    # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
-    # entry (see components/hermes/hermes.md).
+    # Additional profiles to create at pod start, as a YAML list. These profiles
+    # also receive the enabled addons' SOUL fragments; profiles created in the
+    # dashboard keep the stock persona and are not touched. To also expose a
+    # profile to Open WebUI/agentgateway, declare a matching
+    # agentgateway:providers.<name> entry (see components/hermes/hermes.md).
     # hermes:profiles:
     #     - alice
     #     - bob
