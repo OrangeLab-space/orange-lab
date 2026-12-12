@@ -42,7 +42,7 @@ export class Github implements HermesAddon {
             command: ['sh', '-c', readFileSync(join(__dirname, 'install-gh.sh'), 'utf8')],
             env: {
                 DATA_PATH: dataPath,
-                GH_VERSION: config.require(appName, 'github/version'),
+                GH_VERSION: config.require(appName, 'github/ghVersion'),
                 USER_ID: String(runtimeUserId),
             },
             volumeMounts: [{ mountPath: dataPath }],

@@ -221,7 +221,8 @@ config:
     # GitHub CLI and git credentials for github.com; read-only Contents is
     # enough to start. Enable it when the token is set.
     hermes:github/enabled: false
-    hermes:github/version: 2.103.3
+    # gh CLI release installed into the profile volume.
+    hermes:github/ghVersion: 2.107.0
     # Fine-grained PAT for gh and git; required when github/enabled is true.
     # hermes:github/GITHUB_TOKEN: <token>
     #
