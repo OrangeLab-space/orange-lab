@@ -35,8 +35,9 @@ pulumi config set hermes:model model/default
 pulumi config set hermes:auth pocket
 pulumi config set hermes:auth/clientId <client-id>
 
-# (Optional) GitHub token
-pulumi config set --secret hermes:GITHUB_TOKEN <token>
+# (Optional) GitHub CLI and git credentials for github.com
+pulumi config set --secret hermes:github/GITHUB_TOKEN <token>
+pulumi config set hermes:github/enabled true
 
 pulumi up
 ```
@@ -99,12 +100,16 @@ pulumi stack output --show-secrets --json | jq -r '.apps.hermes.dashboardPasswor
 Without `hermes:model`, pick a provider and model on the dashboard's **Models**
 page; the deploy leaves that block alone.
 
-### GitHub token
+### GitHub
 
 ```sh
 # Fine-grained token, limited to the repositories the agent needs
-pulumi config set --secret hermes:GITHUB_TOKEN <token>
+pulumi config set --secret hermes:github/GITHUB_TOKEN <token>
+pulumi config set hermes:github/enabled true
 ```
+
+The addon is off by default; `github/enabled` installs `gh` and the login step,
+and the token is required when it is on.
 
 - **Repository access** → **Only select repositories**
 - **Permissions → Repository permissions**:
@@ -113,6 +118,11 @@ pulumi config set --secret hermes:GITHUB_TOKEN <token>
     - **Contents**: Read
     - **Issues**: Read and write — only if it should triage or comment
     - **Pull requests**: Read and write — only if it should open or review PRs
+
+The deploy logs `gh` in from this token on every start and keeps its config on
+the volume (`GH_CONFIG_DIR`), so `gh auth status` works in the agent's shell and
+`git` pushes use the same login. Hermes strips `GITHUB_TOKEN` from tool shells by
+design, so no skill or env passthrough is involved.
 
 ### Forgejo token
 

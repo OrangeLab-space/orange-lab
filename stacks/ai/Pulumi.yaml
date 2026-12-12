@@ -197,7 +197,12 @@ config:
     hermes:image: nousresearch/hermes-agent:v0.23.6
     hermes:storageSize: 5Gi
     hermes:cluster/kubectlVersion: v1.36.6
+    # GitHub CLI and git credentials for github.com; read-only Contents is
+    # enough to start. Enable it when the token is set.
+    hermes:github/enabled: false
     hermes:github/version: 2.103.3
+    # Fine-grained PAT for gh and git; required when github/enabled is true.
+    # hermes:github/GITHUB_TOKEN: <token>
     # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
     hermes:soulFile: components/hermes/SOUL-admin.md
     # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
@@ -205,9 +210,6 @@ config:
     # hermes:auth/clientId: CLIENT_ID
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     hermes:auth/allowedGroups: admin,hermes-admin
-    #
-    # Fine-grained PAT for gh and git; read-only Contents is enough to start.
-    # hermes:GITHUB_TOKEN: <token>
     #
     # Token for the self-hosted forge, so the agent can push a branch and open a
     # PR there instead of asking a human to carry a patch. write:repository on
