@@ -34,6 +34,19 @@ while [ ! -S "$sock" ] && [ "$i" -lt 150 ]; do
     i=$((i + 1))
 done
 
+# Imported identities need a KeyPackage before anyone can invite them; bootstrap
+# reuses an existing account, so this also repairs an earlier failed publish.
+if [ -S "$sock" ]; then
+    if timeout 90 "$WN_AGENT_BIN" bootstrap --home "$MARMOT_HOME" --socket "$sock" \
+        --label hermes-agent --json > "$MARMOT_HOME/bootstrap.json.tmp" 2>/dev/null; then
+        chmod 600 "$MARMOT_HOME/bootstrap.json.tmp"
+        mv "$MARMOT_HOME/bootstrap.json.tmp" "$MARMOT_HOME/bootstrap.json"
+    else
+        rm -f "$MARMOT_HOME/bootstrap.json.tmp"
+        echo "wn-agent bootstrap failed; the account may stay unpublished" >&2
+    fi
+fi
+
 if [ -n "${PROFILE_NAME:-}" ] && [ -S "$sock" ]; then
     /opt/hermes/.venv/bin/python3 - "$PLUGIN_PATH" <<'PY' || true
 import asyncio, json, os, pathlib, sys

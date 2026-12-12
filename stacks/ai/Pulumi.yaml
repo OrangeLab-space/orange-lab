@@ -248,7 +248,7 @@ config:
     # White Noise (Marmot/Nostr) connector as a sidecar; one account serves the
     # whole application, owned by the default profile.
     hermes:marmot/enabled: false
-    hermes:marmot/version: 0.14.0
+    hermes:marmot/version: 0.23.0
     # Who may message the agent, as a YAML list of npub or 64-char hex; the same
     # accounts may invite it. Required when marmot/enabled is true.
     # hermes:marmot/allowedUsers:
