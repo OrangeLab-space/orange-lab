@@ -246,24 +246,19 @@ function modelSpec(
     node: ModelNodeSpec,
     url: pulumi.Input<string>,
 ): Record<string, unknown> {
-    const isOllama = definition.engine === 'OLlama';
     return {
         ...(definition.args ? { args: definition.args } : {}),
         engine: definition.engine,
         env: {
-            ...(isOllama
-                ? {
-                      OLLAMA_CONTEXT_LENGTH: '8192',
-                      OLLAMA_IGPU_ENABLE: '1',
-                  }
-                : {}),
             ...node.env,
             ...definition.env,
         },
         features: ['TextGeneration'],
         ...(definition.image ? { image: definition.image } : {}),
         maxReplicas: 1,
-        minReplicas: definition.minReplicas ?? 1,
+        ...(definition.minReplicas !== undefined
+            ? { minReplicas: definition.minReplicas }
+            : {}),
         resourceProfile: `${modelResourceProfile(node, definition)}:1`,
         url,
     };

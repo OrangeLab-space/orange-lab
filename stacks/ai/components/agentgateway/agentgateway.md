@@ -156,7 +156,7 @@ agentgateway:modelCosts:
         openai:
             models:
                 qwen4:
-                    limits: { context: 65535 }
+                    limits: { context: 131072 }
 ```
 
 Weighted and conditional virtual models report the smallest target limits. Failover virtual models do so from agentgateway v1.8.1; before that, point the client at the concrete model or use weighted routing.

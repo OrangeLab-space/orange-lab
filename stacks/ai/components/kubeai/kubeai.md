@@ -13,7 +13,7 @@ KubeAI provides OpenAI-compatible API to Ollama, llama.cpp, and vLLM. It allows 
 
 It's generally more useful for dedicated GPU clusters or when using an agent deployed with cloud providers. It supports the vLLM engine as an alternative to Ollama; it's faster but also uses more VRAM.
 
-Models run continuously (`minReplicas: 1`). Longhorn volumes are not used; per-node models live on the host path in `kubeai:modelStoragePath`. Operational notes (loader deadline, cached blobs, nominal `storageSize`) are in [`spec/kubeai.md`](../../spec/kubeai.md).
+Models scale to zero when idle by default (KubeAI's `minReplicas: 0`); set `minReplicas: 1` to keep one loaded. Longhorn volumes are not used; per-node models live on the host path in `kubeai:modelStoragePath`. Operational notes (loader deadline, cached blobs, nominal `storageSize`) are in [`spec/kubeai.md`](../../spec/kubeai.md).
 
 Make sure nothing else is loaded into GPU memory (`nvidia-smi`), otherwise the model pods will likely fail to start.
 
@@ -63,23 +63,28 @@ A GGUF already present in the node's model volume can be served by llama.cpp wit
 
 The node `env` carries hardware settings such as `HSA_OVERRIDE_GFX_VERSION` and
 `HCC_AMDGPU_TARGETS`. Model engine settings belong on the definition and override
-the node value; Ollama models default to an 8192-token context when unset:
+the node value. KubeAI does not set a context length, so Ollama uses its 4096-token
+default unless the definition sets one:
 
 ```sh
 pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_CONTEXT_LENGTH' 32768
 pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_FLASH_ATTENTION' true
 pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_KV_CACHE_TYPE' q8_0
+pulumi config set --path 'kubeai:modelDefinitions.<model>.env.OLLAMA_IGPU_ENABLE' 1
 ```
+
+`OLLAMA_IGPU_ENABLE` is only needed on an integrated GPU; it is not set by the
+component. `OLLAMA_KV_CACHE_TYPE` requires Flash Attention to take effect.
 
 Ollama treats these as server settings, not Modelfile parameters. KubeAI runs a
 separate server per model, so a definition can tune them without affecting the
 other models on the node.
 
-`minReplicas` defaults to 1. Set it to 0 to scale the model to zero when idle,
-releasing its GPU; the next request waits for the model to load again.
+`minReplicas` defaults to KubeAI's 0: the model scales to zero when idle and the
+next request waits for it to load. Set it to 1 to keep one replica loaded:
 
 ```sh
-pulumi config set --path 'kubeai:modelDefinitions.<model>.minReplicas' 0
+pulumi config set --path 'kubeai:modelDefinitions.<model>.minReplicas' 1
 ```
 
 ## Scheduling
