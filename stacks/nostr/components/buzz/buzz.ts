@@ -48,11 +48,28 @@ export class Buzz extends pulumi.ComponentResource {
         const waitForDb = this.app.databases?.getWaitContainer(dbConfig);
         const waitForRedis = this.app.databases?.getWaitContainer(redisConfig);
 
+        // Device pairing runs on its own stateless endpoint; the legacy same-host
+        // `/pair` path no longer exists, so clients need this advertised.
+        const pairing = config.requireBoolean(this.name, 'pairing/enabled');
+        const pairingHostname = `${this.name}-pair`;
+        const pairingEndpoint = this.app.network.getHttpEndpointInfo(pairingHostname);
+
         this.app.addDeployment({
             ports: [
                 { name: 'http', port: 3000 },
                 { name: 'health', port: 8080, exposure: 'internal' },
                 { name: 'metrics', port: 9102, exposure: 'internal' },
+                ...(pairing
+                    ? [
+                          {
+                              name: 'pair',
+                              port: 5000,
+                              hostname: pairingHostname,
+                              // Follows the app: private until network/public is set.
+                              exposure: 'public' as const,
+                          },
+                      ]
+                    : []),
             ],
             volumeMounts: [{ mountPath: '/data/git' }],
             // The relay image's default user is buzz:buzz (uid 1000 per its
@@ -67,6 +84,11 @@ export class Buzz extends pulumi.ComponentResource {
                 BUZZ_HEALTH_PORT: '8080',
                 BUZZ_MEDIA_BASE_URL: pulumi.interpolate`${endpoint.url}/media`,
                 BUZZ_METRICS_PORT: '9102',
+                ...(pairing
+                    ? {
+                          BUZZ_PAIRING_RELAY_URL: pulumi.interpolate`wss://${pairingEndpoint.hostname}`,
+                      }
+                    : {}),
                 BUZZ_PUSH_ENABLED: 'false',
                 BUZZ_REQUIRE_AUTH_TOKEN: 'true',
                 BUZZ_REQUIRE_RELAY_MEMBERSHIP: 'true',
@@ -116,6 +138,22 @@ export class Buzz extends pulumi.ComponentResource {
                 requests: { cpu: '500m', memory: '512Mi' },
                 limits: { cpu: '2', memory: '2Gi' },
             },
+            // NIP-AB device pairing: stateless, so it needs no storage, database
+            // or service account — only the WebSocket endpoint clients dial.
+            sidecars: pairing
+                ? [
+                      {
+                          name: 'pairing-relay',
+                          image: config.require(this.name, 'image'),
+                          command: ['/usr/local/bin/buzz-pair-relay'],
+                          env: { BUZZ_PAIR_RELAY_BIND_ADDR: '0.0.0.0:5000' },
+                          resources: {
+                              requests: { cpu: '50m', memory: '32Mi' },
+                              limits: { cpu: '250m', memory: '128Mi' },
+                          },
+                      },
+                  ]
+                : undefined,
         });
     }
 }

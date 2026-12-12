@@ -17,6 +17,9 @@ config:
     buzz:hostname: buzz
     buzz:image: ghcr.io/block/buzz:main
     buzz:imagePullPolicy: Always
+    # Device pairing (Settings -> Mobile app): a stateless sidecar published as
+    # <hostname>-pair. Off, the card cannot connect; it carries no data traffic.
+    buzz:pairing/enabled: false
     # Git hydration cache; events and repositories live in Postgres and S3.
     buzz:storageSize: 10Gi
     buzz:db/storageSize: 5Gi

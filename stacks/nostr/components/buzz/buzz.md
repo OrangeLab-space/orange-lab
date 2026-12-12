@@ -53,6 +53,26 @@ bundled web client. Other members join with an invite code minted from the
 workspace; the relay is closed (`buzz` requires relay membership and an auth
 token by default).
 
+## Mobile pairing
+
+**Settings → Mobile app** signs a phone in as the desktop's identity: the desktop
+shows a QR code, the phone scans it, and the six-digit code on the desktop is
+typed on the phone. Only that code entry releases the key, so pair on a screen
+only you can see — the end state is your account on the phone.
+
+The pairing relay is a separate, **stateless** WebSocket service: it brokers the
+two devices' ephemeral keys and keeps nothing — no events, no database, no media.
+It is off by default:
+
+```sh
+pulumi config set buzz:pairing/enabled true
+```
+
+When enabled it runs as a sidecar on the relay pod, is published as
+`buzz-pair.<domain>`, and the relay advertises that address to clients in NIP-11.
+With the switch off the card cannot connect, because neither that hostname nor
+the legacy same-host `/pair` path exists.
+
 ## Members and invites
 
 Membership is the relay's NIP-43 roster, enforced on every connection. Humans
