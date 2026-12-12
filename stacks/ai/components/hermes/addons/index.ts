@@ -15,7 +15,7 @@ export interface AddonArgs {
 
 /**
  * The enabled addons, in the order their values reach the pod. Cluster access is
- * always on; the rest are opt-in via `<name>/enabled`.
+ * on by default (`cluster/enabled`); the rest are opt-in via `<name>/enabled`.
  */
 export function buildAddons(ctx: AddonContext, args: AddonArgs): HermesAddon[] {
     return [

@@ -167,7 +167,8 @@ const rules: kubernetes.types.input.rbac.v1.PolicyRule[] = [
 ];
 
 export class ClusterAccess extends pulumi.ComponentResource implements HermesAddon {
-    public readonly serviceAccount: kubernetes.core.v1.ServiceAccount;
+    public readonly serviceAccount?: kubernetes.core.v1.ServiceAccount;
+    private readonly enabled: boolean;
 
     constructor(private readonly ctx: AddonContext) {
         super(
@@ -176,6 +177,9 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
             {},
             { parent: ctx.parent },
         );
+
+        this.enabled = config.requireBoolean(ctx.appName, 'cluster/enabled');
+        if (!this.enabled) return;
 
         const roleName = `${ctx.appName}-agent`;
         this.serviceAccount = new kubernetes.core.v1.ServiceAccount(
@@ -211,36 +215,89 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
 
     /** `kubectl` is not in the image; it lands in the profile's bin directory on PATH. */
     initContainers(): InitContainerSpec[] {
+        return this.enabled
+            ? [this.installKubectl(), this.seedWatch()]
+            : [this.seedWatch()];
+    }
+
+    private installKubectl(): InitContainerSpec {
         const { appName, dataPath, runtimeUserId } = this.ctx;
-        return [
-            {
-                name: 'install-kubectl',
-                image: 'alpine:3.24',
-                command: [
-                    'sh',
-                    '-c',
-                    readFileSync(join(__dirname, 'install-kubectl.sh'), 'utf8'),
-                ],
-                env: {
-                    DATA_PATH: dataPath,
-                    KUBECTL_VERSION: config.require(appName, 'cluster/kubectlVersion'),
-                    USER_ID: String(runtimeUserId),
-                },
-                volumeMounts: [{ mountPath: dataPath }],
+        return {
+            name: 'install-kubectl',
+            image: 'alpine:3.24',
+            command: [
+                'sh',
+                '-c',
+                readFileSync(join(__dirname, 'install-kubectl.sh'), 'utf8'),
+            ],
+            env: {
+                DATA_PATH: dataPath,
+                KUBECTL_VERSION: config.require(appName, 'cluster/kubectlVersion'),
+                USER_ID: String(runtimeUserId),
             },
-        ];
+            volumeMounts: [{ mountPath: dataPath }],
+        };
+    }
+
+    /**
+     * Seeds the read-only watchdog script and one cron job. The job is owned by
+     * the deploy: its schedule and prompt follow the stack config, while run
+     * history stays on the volume. Delivery follows Marmot when it is enabled.
+     */
+    private seedWatch(): InitContainerSpec {
+        const { appName, dataPath, image, runtimeUserId, seedPath } = this.ctx;
+        const homeChannel = config.get(appName, 'marmot/homeChannel');
+        const deliver =
+            config.getBoolean(appName, 'marmot/enabled') && homeChannel
+                ? `marmot:${homeChannel}`
+                : 'local';
+        return {
+            name: 'seed-cluster-watch',
+            image,
+            command: [
+                '/opt/hermes/.venv/bin/python3',
+                '-c',
+                readFileSync(join(__dirname, 'seed-cluster-watch.py'), 'utf8'),
+            ],
+            env: {
+                DATA_PATH: dataPath,
+                HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
+                SEED_PATH: seedPath,
+                USER_ID: String(runtimeUserId),
+                WATCH_DELIVER: deliver,
+                WATCH_ENABLED: String(this.enabled),
+                WATCH_SCHEDULE: config.require(appName, 'cluster/cronSchedule'),
+            },
+            volumeMounts: [
+                { mountPath: dataPath },
+                { name: 'config', mountPath: seedPath, readOnly: true },
+            ],
+            resources: {
+                requests: { cpu: '10m', memory: '64Mi' },
+                limits: { cpu: '500m', memory: '256Mi' },
+            },
+        };
     }
 
     /** The projected token is re-read per request, so no credential lands in state. */
     files(): Record<string, pulumi.Input<string>> {
-        return { kubeconfig };
+        if (!this.enabled) return {};
+        return {
+            kubeconfig,
+            'cluster-watch.py': readFileSync(join(__dirname, 'cluster-watch.py'), 'utf8'),
+            'cluster-watch-prompt.txt': readFileSync(
+                join(__dirname, 'cluster-watch-prompt.txt'),
+                'utf8',
+            ),
+        };
     }
 
     env(): Record<string, pulumi.Input<string> | undefined> {
+        if (!this.enabled) return {};
         return { KUBECONFIG: `${this.ctx.seedPath}/kubeconfig` };
     }
 
-    serviceAccountName(): pulumi.Input<string> {
-        return this.ctx.appName;
+    serviceAccountName(): pulumi.Input<string> | undefined {
+        return this.enabled ? this.ctx.appName : undefined;
     }
 }

@@ -124,6 +124,17 @@ the volume (`GH_CONFIG_DIR`), so `gh auth status` works in the agent's shell and
 `git` pushes use the same login. Hermes strips `GITHUB_TOKEN` from tool shells by
 design, so no skill or env passthrough is involved.
 
+### Cluster watchdog
+
+The cluster addon seeds a read-only `cluster-watch.py` and a Hermes cron job. It
+reports nodes that are not Ready, pods that are not running or keep restarting,
+PVCs that are stuck, failed Jobs, Longhorn volumes that are degraded, Longhorn
+backups that failed or are stale, and certificate health. `cluster/enabled`
+defaults to true; set it false to remove cluster access and pause the job. The
+schedule is `cluster/cronSchedule` (`7 * * * *` by default). Reports go to the
+Marmot home channel when that connector is enabled, otherwise to the local log;
+silence is the normal outcome.
+
 ### Forgejo
 
 ```sh

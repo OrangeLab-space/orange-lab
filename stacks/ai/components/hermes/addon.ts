@@ -58,7 +58,7 @@ export interface HermesAddon {
     webhookRoutes?: () => Record<string, Record<string, unknown>>;
     /** Cluster endpoints, keyed as they appear in `endpoints.cluster`. */
     endpoints?: () => Record<string, pulumi.Input<string>>;
-    serviceAccountName?: () => pulumi.Input<string>;
+    serviceAccountName?: () => pulumi.Input<string> | undefined;
 }
 
 /** Everything the enabled addons contribute, already merged by the core. */

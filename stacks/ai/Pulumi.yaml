@@ -218,6 +218,10 @@ config:
     # Re-copy the seeded config.yaml on the next deploy, discarding dashboard edits.
     hermes:recreateConfig: false
     hermes:cluster/kubectlVersion: v1.36.6
+    # Read-only cluster access and the scheduled watchdog.
+    hermes:cluster/enabled: true
+    # Watchdog cron expression; runs only while cluster/enabled is true.
+    hermes:cluster/cronSchedule: '7 * * * *'
     # GitHub CLI and git credentials for github.com; read-only Contents is
     # enough to start. Enable it when the token is set.
     hermes:github/enabled: false
