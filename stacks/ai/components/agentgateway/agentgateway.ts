@@ -114,6 +114,7 @@ export class Agentgateway extends pulumi.ComponentResource {
                 chart: 'agentgateway',
                 repo: chartRepo,
                 values: {
+                    affinity: this.app.nodes.getAffinity(),
                     monitoring: config.enableMonitoring() ? { enabled: true } : undefined,
                 },
             },
@@ -144,7 +145,9 @@ export class Agentgateway extends pulumi.ComponentResource {
                     namespace: this.app.metadata.namespace,
                 },
                 spec: {
-                    deployment: dashboard.deploymentOverlay(),
+                    deployment: dashboard.deploymentOverlay(
+                        this.app.nodes.getAffinity(),
+                    ),
                     env: [{ name: 'UI_READ_ONLY', value: 'true' }],
                     ...(costCatalog.modelCatalog
                         ? { modelCatalog: costCatalog.modelCatalog }

@@ -47,7 +47,7 @@ export class Dashboard {
     }
 
     /** Deployment overlay injected into `AgentgatewayParameters`. */
-    deploymentOverlay() {
+    deploymentOverlay(affinity?: kubernetes.types.input.core.v1.Affinity) {
         return {
             spec: {
                 template: {
@@ -57,6 +57,7 @@ export class Dashboard {
                         },
                     },
                     spec: {
+                        ...(affinity ? { affinity } : {}),
                         containers: [this.proxyContainer()],
                         volumes: [
                             {
