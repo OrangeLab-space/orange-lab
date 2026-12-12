@@ -203,6 +203,20 @@ config:
     hermes:github/version: 2.103.3
     # Fine-grained PAT for gh and git; required when github/enabled is true.
     # hermes:github/GITHUB_TOKEN: <token>
+    #
+    # Self-hosted forge: enable it and set a token with write:repository on the
+    # repositories the agent works in. No admin rights are needed.
+    hermes:forgejo/enabled: false
+    # Token for that forge, so the agent can push a branch and open a PR there.
+    # hermes:forgejo/FORGEJO_TOKEN: <token>
+    #
+    # Web origin of that forge: the seeded route names it and exports $FORGEJO_URL.
+    # hermes:forgejo/url: https://git.example.com
+    #
+    # The forge account the agent posts as: the seeded webhook route drops its own
+    # comments and wakes on a thread it opened or a comment mentioning @<login>.
+    # hermes:forgejo/agentLogin: agent
+    #
     # SOUL.md seeded into the default profile; relative paths resolve from stacks/ai.
     hermes:soulFile: components/hermes/SOUL-admin.md
     # Pocket ID: run components/hermes/pocket-hermes.sh, then set these.
@@ -210,15 +224,6 @@ config:
     # hermes:auth/clientId: CLIENT_ID
     # Pocket ID groups allowed to sign in (unset = unrestricted)
     hermes:auth/allowedGroups: admin,hermes-admin
-    #
-    # Token for the self-hosted forge, so the agent can push a branch and open a
-    # PR there instead of asking a human to carry a patch. write:repository on
-    # the repositories it works in is enough; it needs no admin rights.
-    # hermes:FORGEJO_TOKEN: <token>
-    #
-    # The forge account the agent posts as: the seeded webhook route drops its own
-    # comments and wakes on a thread it opened or a comment mentioning @<login>.
-    # hermes:forgejo/agentLogin: agent
     # Model served by agentgateway; requires 'hermes' in agentgateway:clients.
     # When set, the deploy re-applies the model block on every start.
     # hermes:model: assistant

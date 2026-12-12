@@ -124,15 +124,24 @@ the volume (`GH_CONFIG_DIR`), so `gh auth status` works in the agent's shell and
 `git` pushes use the same login. Hermes strips `GITHUB_TOKEN` from tool shells by
 design, so no skill or env passthrough is involved.
 
-### Forgejo token
+### Forgejo
 
 ```sh
 # Token for the forge the agent pushes to
-pulumi config set --secret hermes:FORGEJO_TOKEN <token>
+pulumi config set --secret hermes:forgejo/FORGEJO_TOKEN <token>
+pulumi config set hermes:forgejo/enabled true
 ```
+
+The addon is off by default; `forgejo/enabled` seeds the webhook route and
+script, and the token is required when it is on.
 
 Mint it under **Settings → Applications → Generate new token** with the
 `write:repository` scope, from an account made for the agent rather than your own.
+
+```sh
+# Web origin of the forge; the seeded route names it and exports $FORGEJO_URL
+pulumi config set hermes:forgejo/url https://git.example.com
+```
 
 ### OpenAI-compatible API
 

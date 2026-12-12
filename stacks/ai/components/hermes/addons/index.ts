@@ -15,8 +15,7 @@ export interface AddonArgs {
 
 /**
  * The enabled addons, in the order their values reach the pod. Cluster access is
- * always on; `github` is opt-in via `github/enabled`, `forgejo` while its token
- * is set.
+ * always on; the rest are opt-in via `<name>/enabled`.
  */
 export function buildAddons(ctx: AddonContext, args: AddonArgs): HermesAddon[] {
     return [
@@ -24,7 +23,9 @@ export function buildAddons(ctx: AddonContext, args: AddonArgs): HermesAddon[] {
         ...(config.requireBoolean(ctx.appName, 'github/enabled')
             ? [new Github(ctx)]
             : []),
-        new Forgejo(ctx),
+        ...(config.requireBoolean(ctx.appName, 'forgejo/enabled')
+            ? [new Forgejo(ctx)]
+            : []),
         ...(config.requireBoolean(ctx.appName, 'marmot/enabled')
             ? [new Marmot(ctx)]
             : []),

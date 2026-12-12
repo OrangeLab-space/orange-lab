@@ -97,8 +97,8 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 
 ## Webhook routes
 
-- `forgejo` is seeded like `config.yaml`: written when the volume has none, and
-  restored by `hermes:recreateConfig true`.
+- With `forgejo/enabled`, `forgejo` is seeded like `config.yaml`: written when
+  the volume has none, and restored by `hermes:recreateConfig true`.
 - `addons/forgejo/forgejo.py` drops everything that is not a comment or a review, on a
   pull request or a plain issue, and flattens the payload into `repo`, `number`,
   `title`, `author`, `url` and `body`, which is what the route prompt reads.
@@ -112,9 +112,22 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Both forges sign the raw body into `X-Hub-Signature-256` (`sha256=<hex>` HMAC) and
   name the event in `X-GitHub-Event`, so a GitHub-shaped hook works unchanged
   against Forgejo.
+- `forgejo/url` names the instance in the seeded prompt and exports
+  `FORGEJO_URL`; without it the prompt relies on the thread URL.
 - Recreating the route by hand: `hermes webhook subscribe forgejo --secret <value>`.
   Without `--secret` it mints a per-route secret that the existing hook does not
   sign with. Test a route without a sender with `hermes webhook test forgejo`.
+
+## GitHub
+
+- With `github/enabled`, `gh` is installed into the volume and logged in on every
+  start from the seeded `github.env` (`gh auth login --with-token`). Hermes strips
+  `GH_TOKEN` and `GITHUB_TOKEN` from tool shells by design (GHSA-rhgp-j443-p4rf),
+  and `terminal.env_passthrough` refuses them, so the file store is the only path.
+- `GH_CONFIG_DIR` points the gateway and every profile's shell at one
+  `hosts.yml`; `GIT_CONFIG_*` makes git use `gh auth git-credential` once the
+  login exists. The bundled github skill's `gh-env.sh` curl fallback is not
+  needed, and its paths are stale.
 
 ## Model and context
 
