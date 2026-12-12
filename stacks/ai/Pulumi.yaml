@@ -272,8 +272,8 @@ config:
     # hermes:marmot/homeChannel: <group-id-hex>
     #
     # Public Nostr profile published for the account at start; picture is a URL.
-    hermes:marmot/profile/name: OrangeLab Assistant
-    hermes:marmot/profile/picture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
+    hermes:marmot/profileName: OrangeLab Assistant
+    hermes:marmot/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
     #
     # Buzz workspace connector: the gateway joins a relay as its own account.
     hermes:buzz/enabled: false

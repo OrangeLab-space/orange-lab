@@ -41,10 +41,12 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - The sidecar creates `<home>/dev/outbound-media` before starting the connector. A
   missing allowed root aborts startup with `io_error NotFound`.
 - After the control socket appears, the sidecar publishes the configured
-  `marmot/profile/name` and `marmot/profile/picture` as the account's kind-0
+  `marmot/profileName` and `marmot/profilePicture` as the account's kind-0
   profile when the account has none, or when the config differs from the values
   recorded in `dev/profile-seed.json`. A change made elsewhere is kept across
-  restarts; changing the config publishes again.
+  restarts; changing the config publishes again. The same name is passed to the
+  gateway as `MARMOT_AGENT_NAME`, so the display name is also a mention trigger in
+  multi-party groups; explicit mentions and DMs use the account and group metadata.
 - The sidecar runs `wn-agent bootstrap` once the control socket is up, so the
   account exists and its key package is published. The connector generates its
   keypair in the home on first start; a fresh volume gets a new npub, and group

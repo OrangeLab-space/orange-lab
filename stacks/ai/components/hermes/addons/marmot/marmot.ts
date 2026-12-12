@@ -99,6 +99,7 @@ export class Marmot implements HermesAddon {
         return {
             MARMOT_AGENT_SOCKET: this.socket,
             MARMOT_HOME: this.home,
+            MARMOT_AGENT_NAME: config.get(appName, 'marmot/profileName'),
             MARMOT_ALLOWED_USERS: allowedUsers,
             MARMOT_HOME_CHANNEL: config.get(appName, 'marmot/homeChannel'),
             MARMOT_WELCOMER_ALLOWLIST: allowedUsers,
@@ -155,8 +156,8 @@ export class Marmot implements HermesAddon {
                 MARMOT_HOME: this.home,
                 MARMOT_SOCKET: this.socket,
                 PLUGIN_PATH: `${dataPath}/plugins`,
-                PROFILE_NAME: config.get(this.ctx.appName, 'marmot/profile/name'),
-                PROFILE_PICTURE: config.get(this.ctx.appName, 'marmot/profile/picture'),
+                PROFILE_NAME: config.get(this.ctx.appName, 'marmot/profileName'),
+                PROFILE_PICTURE: config.get(this.ctx.appName, 'marmot/profilePicture'),
                 TMPDIR: this.mediaPath,
                 WN_AGENT_BIN: this.bin,
             },

@@ -303,8 +303,8 @@ pulumi config set hermes:marmot/enabled true
 pulumi config set --path 'hermes:marmot/allowedUsers[0]' <npub>
 pulumi config set --path 'hermes:marmot/allowedUsers[1]' <npub>
 # Public Nostr profile published for the account; the defaults live in Pulumi.yaml
-# pulumi config set hermes:marmot/profile/name '<name>'
-# pulumi config set hermes:marmot/profile/picture '<url>'
+# pulumi config set hermes:marmot/profileName '<name>'
+# pulumi config set hermes:marmot/profilePicture '<url>'
 pulumi up
 ```
 
