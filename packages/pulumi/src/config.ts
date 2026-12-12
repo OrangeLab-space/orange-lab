@@ -57,6 +57,23 @@ class Config {
         return this.getConfig(appName).getSecretObject<T>(key);
     }
 
+    public getStringList(appName: string, key: string): string[] | undefined {
+        const value = this.getObject(appName, key);
+        if (value === undefined) return undefined;
+        if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
+            throw new Error(`${appName}:${key} must be a YAML list of strings.`);
+        }
+        return (value as string[]).map(item => item.trim()).filter(Boolean);
+    }
+
+    public requireStringList(appName: string, key: string): string[] {
+        const values = this.getStringList(appName, key);
+        if (!values || values.length === 0) {
+            throw new Error(`${appName}:${key} must contain at least one value.`);
+        }
+        return values;
+    }
+
     public getCommaSeparated(appName: string, key: string): string[] | undefined {
         const value = this.get(appName, key);
         return value === undefined ? undefined : this.parseCommaSeparated(value);
