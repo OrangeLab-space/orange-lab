@@ -61,6 +61,12 @@ re-applies the whole model block to the launch profile and every profile in
 `hermes:profiles` on each start; dashboard edits to that block are overwritten.
 Without it, the model block stays dashboard-owned.
 
+`hermes:modelReasoningEffort` (default `medium`) is re-applied as
+`agent.reasoning_effort` to the launch profile and every profile on each start.
+A local OpenAI-compatible route receives it as the top-level `reasoning_effort`.
+Use a level the route's chat template accepts; an unsupported level is rejected
+with a 400 and Hermes drops the field for the session.
+
 Hermes reads the model's context window from agentgateway's `/v1/models`. For a
 local or KubeAI model, put it in the catalog entry as `limits.context`; weighted
 and conditional virtual models report their target's limits. Failover virtual

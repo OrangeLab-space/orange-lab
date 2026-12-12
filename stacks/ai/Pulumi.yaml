@@ -221,6 +221,10 @@ config:
     # When set, the deploy re-applies the model block on every start.
     # hermes:model: assistant
     #
+    # Main-model thinking level; local routes receive it as reasoning_effort.
+    # Use a level the model's chat template accepts.
+    hermes:modelReasoningEffort: medium
+    #
     # Additional profiles to create at pod start, comma-separated. To also expose a
     # profile to Open WebUI/agentgateway, declare a matching agentgateway:providers.<name>
     # entry (see components/hermes/hermes.md).

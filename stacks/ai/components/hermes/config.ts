@@ -94,6 +94,11 @@ export class HermesConfig {
         );
     }
 
+    /** Main-model thinking level, re-applied on every start. */
+    modelReasoningEffort(): string {
+        return config.require(this.name, 'modelReasoningEffort');
+    }
+
     /** JSON `model` block for the init step that re-applies it on every start. */
     modelConfig(): pulumi.Input<string> | undefined {
         const model = this.modelBlock();

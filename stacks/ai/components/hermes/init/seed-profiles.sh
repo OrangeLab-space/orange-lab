@@ -10,6 +10,7 @@ set -euo pipefail
 #   PROFILES               comma-separated profile names to create and seed
 #   PROFILE_CONFIG         tab-separated `key<TAB>json` lines seeded on creation
 #   PROFILE_ROUTES         JSON list of sender routes owned by this deploy
+#   MODEL_REASONING_EFFORT agent.reasoning_effort re-applied on every start
 #   STT_CONFIG             JSON stt block the deploy re-applies on every start
 #   USER_ID                uid/gid that owns the created profile files
 
@@ -33,6 +34,13 @@ apply_model() {
     fi
 }
 
+# v0.23.6 does not list the key, but the runtime reads it; --force skips the notice.
+apply_reasoning() {
+    if [ -n "${MODEL_REASONING_EFFORT:-}" ]; then
+        hermes "$@" config set --force agent.reasoning_effort "$MODEL_REASONING_EFFORT"
+    fi
+}
+
 apply_stt() {
     if [ -n "${STT_CONFIG:-}" ]; then
         hermes "$@" config set --force stt "$STT_CONFIG"
@@ -45,6 +53,7 @@ clear_compression() {
 
 apply_deploy_config() {
     apply_model "$@"
+    apply_reasoning "$@"
     apply_stt "$@"
     clear_compression "$@"
 }

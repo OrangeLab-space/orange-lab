@@ -237,6 +237,7 @@ export class Hermes extends pulumi.ComponentResource {
                         addons.profileConfig,
                     ),
                     profiles: this.profiles.join(','),
+                    modelReasoningEffort: hermesConfig.modelReasoningEffort(),
                     routes: JSON.stringify(addons.profileRoutes),
                     sttConfig: hermesConfig.sttConfig(),
                 }),

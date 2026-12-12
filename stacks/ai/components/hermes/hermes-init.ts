@@ -60,6 +60,8 @@ export class HermesInit {
         profileConfig: pulumi.Input<string>;
         /** Comma-separated profile names; empty leaves named profiles alone. */
         profiles: string;
+        /** Main-model thinking level re-applied on every start. */
+        modelReasoningEffort: string;
         /** JSON list for the launch profile's `gateway.profile_routes`. */
         routes: string;
         /** JSON `stt` block re-applied on every start. */
@@ -77,6 +79,7 @@ export class HermesInit {
                 // volume the permissions step has not chowned yet.
                 HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
                 ...(args.modelConfig ? { MODEL_CONFIG: args.modelConfig } : {}),
+                MODEL_REASONING_EFFORT: args.modelReasoningEffort,
                 PROFILES: args.profiles,
                 PROFILE_CONFIG: args.profileConfig,
                 PROFILE_ROUTES: args.routes,

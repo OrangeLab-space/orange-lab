@@ -126,6 +126,12 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   entry's `limits.context` is the source. Weighted and conditional virtual models
   report the target's limits; failover models do so from agentgateway v1.8.1.
   Do not pin `model.context_length` in the deploy.
+- `hermes:reasoning-effort` (default `medium`) is deploy-owned: `seed-profiles`
+  re-applies `agent.reasoning_effort` on every start for the launch profile and
+  every named profile. Local OpenAI-compatible endpoints receive it as the
+  top-level `reasoning_effort`; use a level the route's chat template accepts,
+  because an unsupported level is rejected with a 400 and dropped for the
+  session.
 - `seed-profiles` re-applies the `stt` block on every start, so a Speaches STT
   model change reaches existing installs instead of staying seeded once. It also
   removes `auxiliary.compression`, so compression uses the main model.
