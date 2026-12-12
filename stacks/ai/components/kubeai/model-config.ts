@@ -15,6 +15,12 @@ export interface ModelDefinition {
     env?: Record<string, string>;
     image?: string;
     /**
+     * System RAM to reserve for this model, as a Kubernetes quantity. On a
+     * shared-memory GPU this is the model's resident footprint, which the pod's
+     * cgroup does not show.
+     */
+    memoryRequest?: string;
+    /**
      * Replicas kept running when idle. Set 0 to scale to zero and release the
      * GPU; the first request then waits for the model to load again.
      */
@@ -34,7 +40,7 @@ export interface ModelNodeSpec {
 
 type ModelDefinitionFields = Pick<
     ModelDefinition,
-    'args' | 'env' | 'image' | 'minReplicas' | 'source' | 'url'
+    'args' | 'env' | 'image' | 'memoryRequest' | 'minReplicas' | 'source' | 'url'
 >;
 
 const engines: readonly ModelEngine[] = ['OLlama', 'LlamaCpp', 'VLLM'];
@@ -171,7 +177,7 @@ function parseDefinitionFields(
     value: Record<string, unknown>,
     path: string,
 ): ModelDefinitionFields {
-    const { image, minReplicas, source, url } = value;
+    const { image, memoryRequest, minReplicas, source, url } = value;
     if (source !== undefined && typeof source !== 'string') {
         fail(`${path}.source`, 'must be a string.');
     }
@@ -180,6 +186,12 @@ function parseDefinitionFields(
     }
     if (image !== undefined && typeof image !== 'string') {
         fail(`${path}.image`, 'must be a string.');
+    }
+    if (
+        memoryRequest !== undefined &&
+        (typeof memoryRequest !== 'string' || !memoryRequest)
+    ) {
+        fail(`${path}.memoryRequest`, 'must be a non-empty string.');
     }
     if (minReplicas !== undefined && minReplicas !== 0 && minReplicas !== 1) {
         fail(`${path}.minReplicas`, 'must be 0 or 1.');
@@ -190,6 +202,7 @@ function parseDefinitionFields(
         ...(typeof source === 'string' ? { source } : {}),
         ...(typeof url === 'string' ? { url } : {}),
         ...(typeof image === 'string' ? { image } : {}),
+        ...(typeof memoryRequest === 'string' ? { memoryRequest } : {}),
         ...(typeof minReplicas === 'number' ? { minReplicas } : {}),
         ...(args ? { args } : {}),
     };
@@ -221,6 +234,18 @@ function validateModelSource(
 
 export function nodeResourceProfile(node: ModelNodeSpec): string {
     return `${node.gpu}-${node.name}`;
+}
+
+/**
+ * Resource profile a model runs under: its own when it reserves memory, so the
+ * request covers that model alone, otherwise the shared node profile.
+ */
+export function modelResourceProfile(
+    node: ModelNodeSpec,
+    definition: ModelDefinition,
+): string {
+    const profile = nodeResourceProfile(node);
+    return definition.memoryRequest ? `${profile}-${definition.name}` : profile;
 }
 
 function parseEngine(value: unknown, key: string): ModelEngine {

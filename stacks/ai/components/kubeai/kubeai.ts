@@ -6,12 +6,15 @@ import {
 } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
+import assert from 'node:assert';
 import dashboardJson from './kubeai-dashboard-vllm.json';
 import {
+    ModelDefinition,
     ModelImages,
     ModelNodeSpec,
     modelEngineKeys,
     modelEngineNames,
+    modelResourceProfile,
     nodeResourceProfile,
     parseModelDefinitions,
     parseModelImages,
@@ -62,6 +65,7 @@ export class KubeAi extends pulumi.ComponentResource {
                 httpEndpointInfo,
                 huggingfaceToken,
                 nodes,
+                definitions,
                 images,
                 tolerations,
             ),
@@ -115,6 +119,7 @@ export class KubeAi extends pulumi.ComponentResource {
         httpEndpointInfo: HttpEndpointInfo,
         huggingfaceToken: pulumi.Input<string> | undefined,
         nodes: Map<string, ModelNodeSpec>,
+        definitions: ModelDefinition[],
         images: ModelImages,
         tolerations: kubernetes.types.input.core.v1.Toleration[] | undefined,
     ): pulumi.Inputs {
@@ -162,20 +167,45 @@ export class KubeAi extends pulumi.ComponentResource {
             modelServers: this.createModelServers(images),
             nodeSelector: { 'orangelab/gpu-amd': 'true' },
             ['open-webui']: { enabled: false },
-            resourceProfiles: Object.fromEntries(
-                [...nodes.values()].map((node): [string, object] => [
-                    nodeResourceProfile(node),
-                    {
-                        imageName: `${node.gpu}-gpu`,
-                        limits: { [`${node.gpu}.com/gpu`]: 1 },
-                        nodeSelector: { 'kubernetes.io/hostname': node.name },
-                        ...(tolerations ? { tolerations } : {}),
-                    },
-                ]),
+            resourceProfiles: this.createResourceProfiles(
+                nodes,
+                definitions,
+                tolerations,
             ),
             secrets: { huggingface: { token: huggingfaceToken } },
             tolerations,
         };
+    }
+
+    /**
+     * One profile per node, plus one per model that reserves memory. KubeAI
+     * applies a profile's requests to its model's pod, so a model profile
+     * charges the reservation to that model alone.
+     */
+    private createResourceProfiles(
+        nodes: Map<string, ModelNodeSpec>,
+        definitions: ModelDefinition[],
+        tolerations: kubernetes.types.input.core.v1.Toleration[] | undefined,
+    ): Record<string, object> {
+        const profiles: Record<string, object> = {};
+        for (const node of nodes.values()) {
+            profiles[nodeResourceProfile(node)] = resourceProfile(
+                node,
+                undefined,
+                tolerations,
+            );
+        }
+        for (const definition of definitions) {
+            if (!definition.memoryRequest) continue;
+            const node = nodes.get(definition.node);
+            assert(node, `Unknown model node '${definition.node}'.`);
+            profiles[modelResourceProfile(node, definition)] = resourceProfile(
+                node,
+                definition.memoryRequest,
+                tolerations,
+            );
+        }
+        return profiles;
     }
 
     private createModelServers(images: ModelImages): Record<string, object> {
@@ -194,4 +224,18 @@ export class KubeAi extends pulumi.ComponentResource {
         }
         return servers;
     }
+}
+
+function resourceProfile(
+    node: ModelNodeSpec,
+    memoryRequest: string | undefined,
+    tolerations: kubernetes.types.input.core.v1.Toleration[] | undefined,
+): object {
+    return {
+        imageName: `${node.gpu}-gpu`,
+        limits: { [`${node.gpu}.com/gpu`]: 1 },
+        ...(memoryRequest ? { requests: { memory: memoryRequest } } : {}),
+        nodeSelector: { 'kubernetes.io/hostname': node.name },
+        ...(tolerations ? { tolerations } : {}),
+    };
 }

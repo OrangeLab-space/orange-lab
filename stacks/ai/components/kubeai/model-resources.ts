@@ -6,7 +6,7 @@ import {
     ModelDefinition,
     ModelGpu,
     ModelNodeSpec,
-    nodeResourceProfile,
+    modelResourceProfile,
 } from './model-config';
 
 interface ModelVolumeArgs {
@@ -264,7 +264,7 @@ function modelSpec(
         ...(definition.image ? { image: definition.image } : {}),
         maxReplicas: 1,
         minReplicas: definition.minReplicas ?? 1,
-        resourceProfile: `${nodeResourceProfile(node)}:1`,
+        resourceProfile: `${modelResourceProfile(node, definition)}:1`,
         url,
     };
 }

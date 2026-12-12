@@ -49,7 +49,17 @@ pulumi config set --path 'kubeai:modelDefinitions.<model>.engine' OLlama
 pulumi config set --path 'kubeai:modelDefinitions.<model>.source' '<ollama-model>'
 ```
 
+On an iGPU the model's GTT is not charged to the pod's cgroup, so the scheduler cannot see it and the model pod is BestEffort. Set `memoryRequest` to the model's resident system RAM; it becomes a scheduling request and the pod becomes Burstable:
+
+```sh
+pulumi config set --path 'kubeai:modelDefinitions.<model>.memoryRequest' 40Gi
+```
+
+The model gets its own resource profile, so the request covers that model alone; models without one keep the node's shared profile. Size it from measured residency.
+
 `engine` defaults to `OLlama`; use `LlamaCpp` or `VLLM` with `url`. A `modelDefinitions` entry requires a matching `kubeai:modelNodes` entry.
+
+A GGUF already present in the node's model volume can be served by llama.cpp without downloading it again: `url` accepts `pvc://<claim>/<dir>?model=<file>`, with `engine: LlamaCpp`, a per-model `image` and `args`. Pin the image by digest when the build's architecture or speculative-decoding support matters; see [`spec/kubeai.md`](../../spec/kubeai.md).
 
 The node `env` carries hardware settings such as `HSA_OVERRIDE_GFX_VERSION` and
 `HCC_AMDGPU_TARGETS`. Model engine settings belong on the definition and override
@@ -104,7 +114,8 @@ and vLLM use the chart's CUDA images on NVIDIA. A
 `kubeai:modelDefinitions.<model>.image` overrides one model without changing the
 chart defaults. On GPUs where the chart's ROCm llama.cpp build does not work,
 use a Vulkan build such as `ghcr.io/ggml-org/llama.cpp:server-vulkan-b10680`.
-Test the model after changing an image.
+Test the model after changing an image. Pin a per-model image by digest when a
+specific backend feature must stay available across builds.
 
 ## Upgrade from the catalog
 

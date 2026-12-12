@@ -145,15 +145,15 @@ config:
     kubeai:modelLoaderDeadlineSeconds: 7200
     # kubeai:huggingfaceToken: TOKEN
     #
-    # Per-node model hosts: required GPU type, storage size and GPU env; see components/kubeai/kubeai.md
+    # Per-node model hosts: GPU type, storage and GPU env; see components/kubeai/kubeai.md
     # kubeai:modelNodes:
     #     value:
     #         <node>: {gpu: amd, storageSize: 50Gi, env: {HSA_OVERRIDE_GFX_VERSION: '11.0.0'}}
     #
-    # Per-model settings; engine env such as context size belongs here.
+    # Per-model settings; node, engine, optional memory request and engine env.
     # kubeai:modelDefinitions:
     #     value:
-    #         <model>: {node: <node>, source: '<ollama-model>', env: {OLLAMA_CONTEXT_LENGTH: '32768'}}
+    #         <model>: {node: <node>, memoryRequest: 40Gi, source: '<ollama-model>', env: {OLLAMA_CONTEXT_LENGTH: '32768'}}
     #
     # Ollama model server and loader images; override per GPU when needed.
     kubeai:images:

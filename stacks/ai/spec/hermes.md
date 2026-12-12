@@ -148,6 +148,14 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   top-level `reasoning_effort`; use a level the route's chat template accepts,
   because an unsupported level is rejected with a 400 and dropped for the
   session.
+- The dashboard memory banner reads the host's `MemAvailable`. On a GPU node
+  that shares system RAM with the model, device memory can put available memory
+  under the critical threshold while the hermes container uses little. The
+  banner describes the node, not the agent; free host memory before raising the
+  model context.
+- `Context compression deferred` is the 10 s gateway turn-hold: a local summary
+  takes longer, so the turn proceeds uncompressed while the summary finishes in
+  the background.
 - `seed-profiles` re-applies the `stt` block on every start, so a Speaches STT
   model change reaches existing installs instead of staying seeded once. It also
   removes `auxiliary.compression`, so compression uses the main model.
