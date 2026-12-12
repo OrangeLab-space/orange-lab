@@ -38,6 +38,7 @@ export class InitContainers {
                       value,
                   }))
                 : undefined,
+            envFrom: this.createEnvSecret(initContainer),
             // Utility images come from the node cache: a start should not
             // depend on a registry round-trip.
             imagePullPolicy: 'IfNotPresent',
@@ -61,6 +62,32 @@ export class InitContainers {
             }
         }
         return [...names];
+    }
+
+    private createEnvSecret(initContainer: InitContainerSpec) {
+        const secretData = initContainer.envSecret;
+        if (!secretData) return undefined;
+        const metadata = this.args.metadata.get({ component: initContainer.name });
+        const secret = new kubernetes.core.v1.Secret(
+            `${metadata.name}-env`,
+            {
+                metadata: {
+                    ...metadata,
+                    name: `${metadata.name}-env`,
+                },
+                immutable: true,
+                stringData: Object.fromEntries(
+                    Object.entries(secretData)
+                        .filter(([, value]) => value !== undefined)
+                        .map(([name, value]) => [
+                            name,
+                            pulumi.output(value).apply(String),
+                        ]),
+                ),
+            },
+            this.opts,
+        );
+        return [{ secretRef: { name: secret.metadata.name } }];
     }
 
     private createPermissionsContainer(

@@ -57,8 +57,13 @@ export interface InitContainerSpec {
      */
     image?: string;
     command?: pulumi.Input<string[]>;
-    /** Plain environment variables; secrets belong in the main container's `envSecret`. */
+    /** Plain environment variables; secrets belong in `envSecret`. */
     env?: Record<string, pulumi.Input<string>>;
+    /**
+     * Secret environment variables, rendered as a Kubernetes Secret the init
+     * container reads with `envFrom`, never inline in the pod spec.
+     */
+    envSecret?: Record<string, pulumi.Input<string> | undefined>;
     /**
      * Optional volume mounts for the init container.
      * If not provided, it will use the main container's volume mounts.
