@@ -20,6 +20,7 @@ description: Use when creating or editing TypeScript code or shell scripts in th
 - Prefer `variable?: Type` over `variable: Type | undefined`
 - Keep methods around 20 lines or less; inline simple operations (single `.map()`, `.filter()`) rather than extracting private methods; orchestration methods coordinating multiple steps may be longer
 - Treat ~200–300 lines as a soft ceiling for a file. When a change would push a file past it, or a method well past ~20 lines, flag the refactor before implementing. Propose moving the cohesive concern to a new module/class; an in-file extraction can add indirection without reducing responsibility.
+- **A copy is fine to start with; hiding it is not.** If a feature needs an existing private helper, copying it to get the feature working is acceptable — but flag the duplicate in the report and offer to extract a shared helper once the feature is confirmed working. Don't build a shared abstraction before a real consumer proves its shape, and don't leave the copy unflagged.
 - Prefer standard Kubernetes conventions unless there's a specific reason to deviate (e.g. node-role labels use `true` value to match k3s `control-plane` and `master` roles)
 - Assign the `Application` straight to `this.app` and use `this.app` for the rest of the constructor. `addStorage()`, `addDeployment()` and the other chained calls return the app, so `const app = new Application(...); this.app = app;` buys nothing and splits one reference across two names. Helper functions outside the class keep `app` as a parameter — that's a different thing
 
@@ -126,7 +127,7 @@ Rules:
 
 ## Secrets
 
-- Use `envSecret` field in `ContainerSpec` for sensitive data instead of command args — the Application class automatically creates Kubernetes Secrets and configures envFrom
+- Use the `envSecret` field on `ContainerSpec`, `SidecarSpec` or `InitContainerSpec` for sensitive data instead of command args — the Application class automatically creates Kubernetes Secrets and configures envFrom
 - Never put a secret in plain `env`: it is visible to every process in the container and via `/proc/<pid>/environ`. Use `envSecret` or a mounted secret file
 - Environment variable names should be UPPERCASE
 - Never expose passwords or sensitive data in command line arguments
