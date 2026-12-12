@@ -14,6 +14,7 @@ import {
     VolumeMount,
 } from '../types';
 import { InitContainers } from './containers-init';
+import { createEnvSecret } from './env-secret';
 
 export class Containers {
     private initContainers: InitContainers;
@@ -66,10 +67,14 @@ export class Containers {
                             : undefined,
                         command: spec.command,
                         env: this.createEnv(spec.env, gpu),
-                        envFrom: this.createEnvSecret({
-                            containerName: spec.name,
-                            secretData: spec.envSecret,
-                        }),
+                        envFrom: createEnvSecret(
+                            {
+                                metadata: this.args.metadata,
+                                containerName: spec.name,
+                                secretData: spec.envSecret,
+                            },
+                            this.opts,
+                        ),
                         image,
                         imagePullPolicy: config.getImagePullPolicy(this.appName),
                         livenessProbe: this.createProbe(spec.healthCheck),
@@ -98,8 +103,8 @@ export class Containers {
                 securityContext: this.args.storage?.hasLocal()
                     ? { seLinuxOptions: { type: 'spc_t', level: 's0' } }
                     : undefined,
-                serviceAccountName: spec.serviceAccountName ??
-                    this.args.serviceAccount?.metadata.name,
+                serviceAccountName:
+                    spec.serviceAccountName ?? this.args.serviceAccount?.metadata.name,
                 tolerations: this.args.nodes.getTolerations(spec.name),
                 volumes,
             },
@@ -158,10 +163,14 @@ export class Containers {
                 : undefined,
             command: sidecar.command,
             env: this.createSidecarEnv(sidecar.env),
-            envFrom: this.createEnvSecret({
-                containerName: sidecar.name,
-                secretData: sidecar.envSecret,
-            }),
+            envFrom: createEnvSecret(
+                {
+                    metadata: this.args.metadata,
+                    containerName: sidecar.name,
+                    secretData: sidecar.envSecret,
+                },
+                this.opts,
+            ),
             image: sidecar.image,
             imagePullPolicy: config.getImagePullPolicy(this.appName),
             name: sidecar.name,
@@ -335,31 +344,5 @@ export class Containers {
         return Object.entries(env)
             .filter(([_, value]) => value)
             .map(([key, value]) => ({ name: key, value }));
-    }
-
-    private createEnvSecret(args: {
-        containerName?: string;
-        secretData?: Record<string, pulumi.Input<string> | undefined>;
-    }) {
-        if (!args.secretData) return;
-        const metadata = this.args.metadata.get({ component: args.containerName });
-        const secret = new kubernetes.core.v1.Secret(
-            `${metadata.name}-env`,
-            {
-                metadata: {
-                    ...metadata,
-                    name: `${metadata.name}-env`,
-                },
-                immutable: true,
-                // filter out undefined values
-                stringData: Object.fromEntries(
-                    Object.entries(args.secretData)
-                        .filter(([_, v]) => v !== undefined)
-                        .map(([k, v]) => [k, pulumi.output(v).apply(String)]),
-                ),
-            },
-            this.opts,
-        );
-        return [{ secretRef: { name: secret.metadata.name } }];
     }
 }

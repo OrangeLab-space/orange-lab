@@ -5,6 +5,7 @@ import { Metadata } from '../metadata';
 import { INIT_CONTAINER_RESOURCES } from '../resources';
 import { resolveVolumeName, Storage } from '../storage/storage';
 import { ContainerSpec, InitContainerSpec, VolumeMount } from '../types';
+import { createEnvSecret } from './env-secret';
 
 export class InitContainers {
     constructor(
@@ -38,7 +39,14 @@ export class InitContainers {
                       value,
                   }))
                 : undefined,
-            envFrom: this.createEnvSecret(initContainer),
+            envFrom: createEnvSecret(
+                {
+                    metadata: this.args.metadata,
+                    containerName: initContainer.name,
+                    secretData: initContainer.envSecret,
+                },
+                this.opts,
+            ),
             // Utility images come from the node cache: a start should not
             // depend on a registry round-trip.
             imagePullPolicy: 'IfNotPresent',
@@ -62,32 +70,6 @@ export class InitContainers {
             }
         }
         return [...names];
-    }
-
-    private createEnvSecret(initContainer: InitContainerSpec) {
-        const secretData = initContainer.envSecret;
-        if (!secretData) return undefined;
-        const metadata = this.args.metadata.get({ component: initContainer.name });
-        const secret = new kubernetes.core.v1.Secret(
-            `${metadata.name}-env`,
-            {
-                metadata: {
-                    ...metadata,
-                    name: `${metadata.name}-env`,
-                },
-                immutable: true,
-                stringData: Object.fromEntries(
-                    Object.entries(secretData)
-                        .filter(([, value]) => value !== undefined)
-                        .map(([name, value]) => [
-                            name,
-                            pulumi.output(value).apply(String),
-                        ]),
-                ),
-            },
-            this.opts,
-        );
-        return [{ secretRef: { name: secret.metadata.name } }];
     }
 
     private createPermissionsContainer(
