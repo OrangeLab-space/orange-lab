@@ -388,18 +388,21 @@ pulumi config set hermes:buzz/enabled true
 pulumi up
 ```
 
-The relay UI cannot add a headless key, and the adapter needs a profile of its own
-as well as membership before it starts. The relay pod carries `buzz-admin`; the
-hermes pod already has the key in its environment:
+The relay UI cannot add a headless key, and the adapter needs membership before it
+starts. The relay pod carries `buzz-admin`; the hermes pod already has the key in
+its environment:
 
 ```sh
 kubectl exec -n buzz deploy/buzz -c buzz -- \
   buzz-admin add-member --pubkey <npub|64-char-hex>
 kubectl exec -n hermes deploy/hermes -c hermes -- \
-  /opt/data/.local/bin/buzz users set-profile --name Hermes
-kubectl exec -n hermes deploy/hermes -c hermes -- \
   /opt/data/.local/bin/buzz channels join --channel <channel-uuid>
 ```
+
+The account's kind-0 profile is published by the deploy: `buzz/profileName`,
+`buzz/profilePicture` and `buzz/profileAbout` (defaults in `Pulumi.yaml`) are
+written when the relay has none or when they differ from what the deploy wrote
+last, so an edit made in Buzz survives a restart.
 
 `add-member` bypasses the invite flow's `auto_join`, so join each channel it
 should watch; `buzz channels list` prints the UUIDs. Membership, profile and

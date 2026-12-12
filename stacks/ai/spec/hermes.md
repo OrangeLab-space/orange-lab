@@ -86,6 +86,14 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   that folds members into `auto_join` channels, so join each channel explicitly
   (`buzz channels join`, or an admin adds it in the channel sidebar) — a
   non-member channel is skipped with `restricted: not a channel member`.
+- The deploy publishes that profile itself: a `seed-buzz-profile` init step runs
+  after the CLI install and before the gateway, writing `buzz/profileName`,
+  `buzz/profilePicture` and `buzz/profileAbout` when the relay has no profile or
+  when they differ from the marker it wrote last
+  (`<data>/.local/state/buzz-profile`). An edit made in Buzz therefore survives a
+  restart, and a publish that fails (key not admitted yet) is logged instead of
+  blocking the pod. The init container reads the key through `envSecret`, never a
+  plain pod env value.
 - Cursors and the watch list persist on the profile volume. After a relay rebuild
   the adapter prunes the old channel IDs at connect (same `restricted` warning);
   it self-heals, but those log lines are expected after a reset.

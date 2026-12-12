@@ -18,11 +18,11 @@ export class Buzz implements HermesAddon {
 
     /** Copies the CLI out of the sprig image, which carries it as a symlink to `sprig`. */
     initContainers(): InitContainerSpec[] {
-        const { dataPath, runtimeUserId } = this.ctx;
+        const { appName, dataPath, runtimeUserId } = this.ctx;
         return [
             {
                 name: 'install-buzz-cli',
-                image: config.require(this.ctx.appName, 'buzz/cli/image'),
+                image: config.require(appName, 'buzz/cli/image'),
                 command: [
                     'sh',
                     '-c',
@@ -35,6 +35,33 @@ export class Buzz implements HermesAddon {
                 // The image runs as its own user, which cannot write the profile volume.
                 runAsUser: 0,
                 volumeMounts: [{ mountPath: dataPath }],
+            },
+            {
+                name: 'seed-buzz-profile',
+                image: config.require(appName, 'buzz/cli/image'),
+                command: [
+                    'sh',
+                    '-c',
+                    readFileSync(join(__dirname, 'seed-profile.sh'), 'utf8'),
+                ],
+                env: {
+                    BUZZ_CLI: this.bin,
+                    BUZZ_RELAY_URL: config.require(appName, 'buzz/relayUrl'),
+                    DATA_PATH: dataPath,
+                    // The CLI keeps nothing of its own; keep it off the volume.
+                    HOME: '/tmp',
+                    PROFILE_ABOUT: config.require(appName, 'buzz/profileAbout'),
+                    PROFILE_NAME: config.require(appName, 'buzz/profileName'),
+                    PROFILE_PICTURE: config.require(appName, 'buzz/profilePicture'),
+                },
+                // The adapter fails closed without a kind-0 profile, so the deploy
+                // publishes one before the gateway starts. The key must not sit in
+                // the pod spec, hence a secret rather than a plain env value.
+                envSecret: {
+                    BUZZ_PRIVATE_KEY: config.requireSecret(appName, 'buzz/privateKey'),
+                },
+                // The profile volume is chowned after the init containers run.
+                runAsUser: 0,
             },
         ];
     }

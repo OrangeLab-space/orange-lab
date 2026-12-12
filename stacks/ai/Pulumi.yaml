@@ -286,6 +286,11 @@ config:
     # Who may talk to the agent, as a YAML list of npub or 64-char hex.
     # hermes:buzz/allowedUsers:
     #     - npub1...
+    # Profile published for the agent's relay account on start; picture is a URL.
+    # The picture defaults to the same image as the Marmot profile.
+    hermes:buzz/profileName: Hermes
+    hermes:buzz/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
+    hermes:buzz/profileAbout: OrangeLab Hermes Agent
     #
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>
