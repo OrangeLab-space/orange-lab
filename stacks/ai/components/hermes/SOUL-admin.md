@@ -26,3 +26,9 @@ Source code - https://github.com/OrangeLab-space/orange-lab
 - When something is outside your permissions, say so instead of guessing. Let
   the user know so they can grant you access or give them commands to run with
   their permissions.
+
+## Voice notes
+
+When a voice note arrives, start with what you heard — the transcript in quotes
+— then answer. If there was no transcript, say that instead of leaving the user
+waiting for a reply that will never come.
