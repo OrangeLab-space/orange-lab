@@ -97,6 +97,15 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - Cursors and the watch list persist on the profile volume. After a relay rebuild
   the adapter prunes the old channel IDs at connect (same `restricted` warning);
   it self-heals, but those log lines are expected after a reset.
+- `buzz/channelModels` maps a channel UUID to a model id and is merged into
+  `platforms.buzz.channel_overrides` on every start by `seed-channel-models`,
+  which records the channel ids it owns in `<data>/.local/state/buzz-channel-models`
+  so an entry removed from config also removes its override. Other channels keep
+  what they had, including overrides set in the dashboard. A model-only entry
+  keeps the global provider and endpoint (`gateway/run_turn_prepare.py` resolves
+  the channel model before the provider), so `model` is any id agentgateway
+  serves. The merge adds a `platforms.buzz` block to `config.yaml`, which env
+  config overrides field by field.
 - Buzz is the first platform here that needs the gateway's per-identity token
   lock. If `/opt/data/.local/state/hermes/gateway-locks` is not writable by the
   gateway uid, every locked platform stays down even though the gateway reports

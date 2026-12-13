@@ -410,6 +410,25 @@ channels live in the relay's database: recreating its volume resets all three,
 and the adapter logs `restricted: not a relay member` until the key is re-admitted.
 See [buzz.md](../../../nostr/components/buzz/buzz.md#members-and-invites).
 
+### Models per channel
+
+The deploy owns the model each channel runs, so a chat-heavy channel can stay on
+the local model while development uses a hosted one:
+
+```sh
+pulumi config set \
+  --path 'hermes:buzz/channelModels.<channel-uuid>.name' development
+pulumi config set \
+  --path 'hermes:buzz/channelModels.<channel-uuid>.model' model/coding
+pulumi up
+```
+
+The key is the channel UUID and `name` is only a label. Each start merges the
+entries into `platforms.buzz.channel_overrides`, so a removed entry removes its
+override and other channels keep what they had. A model-only entry keeps the
+global provider and endpoint: `hermes:model` remains the default, and the value
+is any id `agentgateway` serves, virtual names included.
+
 - The agent watches every channel it belongs to and answers only when mentioned;
   DMs always dispatch.
 - `allowedUsers` gates senders and inbound files; required, with no allow-all

@@ -292,6 +292,13 @@ config:
     hermes:buzz/profilePicture: https://raw.githubusercontent.com/OrangeLab-space/orange-lab/main/docs/orangelab-square.jpg
     hermes:buzz/profileAbout: OrangeLab Hermes Agent
     #
+    # Per-channel model overrides, merged into the Buzz platform on every start;
+    # the key is the channel UUID, `name` is a label for readers.
+    # hermes:buzz/channelModels:
+    #     00000000-0000-0000-0000-000000000000:
+    #         name: dev
+    #         model: model/coding
+    #
     # Dashboard password when Pocket ID is not used (generated when unset).
     # hermes:dashboard/password: <value>
     # Shared HMAC secret for the webhook listener and every route without its own

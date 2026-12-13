@@ -63,7 +63,69 @@ export class Buzz implements HermesAddon {
                 // The profile volume is chowned after the init containers run.
                 runAsUser: 0,
             },
+            {
+                name: 'seed-buzz-channel-models',
+                image: this.ctx.image,
+                command: [
+                    'bash',
+                    '-c',
+                    readFileSync(join(__dirname, 'seed-channel-models.sh'), 'utf8'),
+                ],
+                env: {
+                    CHANNEL_MODELS: JSON.stringify(this.channelModels()),
+                    DATA_PATH: dataPath,
+                    HERMES_BIN: '/opt/hermes/.venv/bin/hermes',
+                    PYTHON_BIN: '/opt/hermes/.venv/bin/python3',
+                    SEED_PATH: this.ctx.seedPath,
+                    USER_ID: String(runtimeUserId),
+                },
+                volumeMounts: [
+                    { mountPath: dataPath },
+                    { name: 'config', mountPath: this.ctx.seedPath, readOnly: true },
+                ],
+                resources: {
+                    requests: { cpu: '10m', memory: '64Mi' },
+                    limits: { cpu: '200m', memory: '256Mi' },
+                },
+            },
         ];
+    }
+
+    /** `merge-channel-models.py`, read by the init step from the seeded volume. */
+    files(): Record<string, pulumi.Input<string>> {
+        return {
+            'merge-channel-models.py': readFileSync(
+                join(__dirname, 'merge-channel-models.py'),
+                'utf8',
+            ),
+        };
+    }
+
+    /**
+     * Channel UUID to model id, merged into `platforms.buzz.channel_overrides`
+     * on every start. `name` is only a label, so a UUID is never the sole hint.
+     */
+    private channelModels(): Record<string, string> {
+        const appName = this.ctx.appName;
+        const raw = config.getObject(appName, 'buzz/channelModels');
+        if (raw === undefined) return {};
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+            throw new Error(
+                `${appName}:buzz/channelModels must be a map of channel: model.`,
+            );
+        return Object.fromEntries(
+            Object.entries(raw).map(([channel, value]) => {
+                const model =
+                    typeof value === 'string'
+                        ? value
+                        : (value as { model?: unknown } | undefined)?.model;
+                if (typeof model !== 'string' || !model.trim())
+                    throw new Error(
+                        `${appName}:buzz/channelModels.${channel} needs a model id.`,
+                    );
+                return [channel, model.trim()];
+            }),
+        );
     }
 
     /** Relay, allowlist and CLI path; the adapter enables itself once these are set. */
