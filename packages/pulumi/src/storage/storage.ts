@@ -30,6 +30,7 @@ export class Storage extends pulumi.ComponentResource {
     private deviceMounts = new Map<string, DeviceMountSpec>();
     private localVolumes = new Map<string, LocalVolume>();
     private longhornVolumes = new Map<string, LonghornVolume>();
+    private claims = new Map<string, pulumi.Output<string>>();
     private volumes = new Map<string, kubernetes.types.input.core.v1.Volume>();
     private readonly storageRecurringJobs: StorageRecurringJobs;
     public configFilesHash?: pulumi.Output<string>;
@@ -58,10 +59,17 @@ export class Storage extends pulumi.ComponentResource {
 
     addLocalVolume(spec: LocalVolumeSpec) {
         const volumeName = this.getVolumeName(spec.name);
+        const usesClaim = spec.localPath !== undefined || spec.claim === true;
+        assert(
+            !(spec.node && !usesClaim),
+            `${this.appName}:${spec.name} node requires claim or localPath`,
+        );
         const volume = new LocalVolume(
             `${this.appName}-storage-${volumeName}`,
             {
-                affinity: this.args.nodes.getLocalVolumeAffinity(),
+                affinity: this.args.nodes.getLocalVolumeAffinity(
+                    usesClaim ? spec.node : undefined,
+                ),
                 appName: this.appName,
                 claim: spec.claim,
                 hostPath: spec.hostPath,
@@ -76,6 +84,9 @@ export class Storage extends pulumi.ComponentResource {
         );
         this.localVolumes.set(volumeName, volume);
         this.volumes.set(volumeName, volume.getVolumeDefinition());
+        if (volume.volumeClaimName) {
+            this.claims.set(volumeName, volume.volumeClaimName);
+        }
     }
 
     addEmptyVolume(volume: EmptyVolumeSpec) {
@@ -115,6 +126,13 @@ export class Storage extends pulumi.ComponentResource {
             : this.args.metadata.get().labels;
         const fromVolume =
             volume?.fromVolume ?? config.get(this.appName, `${prefix}fromVolume`);
+        const configuredStorageClass = config.get(this.appName, `${prefix}storageClass`);
+        if (fromVolume && configuredStorageClass) {
+            void pulumi.log.warn(
+                `${this.appName}:${prefix}storageClass is ignored when ${prefix}fromVolume is set`,
+                this,
+            );
+        }
         const recurringJobs = this.storageRecurringJobs.getVolumeArgs(volume?.name);
         const storage = new LonghornVolume(
             `${fullVolumeName}-storage`,
@@ -137,6 +155,7 @@ export class Storage extends pulumi.ComponentResource {
             { parent: this },
         );
         this.longhornVolumes.set(volumeName, storage);
+        this.claims.set(volumeName, storage.volumeClaimName);
         this.volumes.set(volumeName, {
             name: volumeName,
             persistentVolumeClaim: { claimName: storage.volumeClaimName },
@@ -156,9 +175,9 @@ export class Storage extends pulumi.ComponentResource {
 
     getClaimName(storageName?: string): pulumi.Output<string> {
         const volumeName = this.getVolumeName(storageName);
-        const storage = this.longhornVolumes.get(volumeName);
-        assert(storage, `Storage ${volumeName} not found`);
-        return storage.volumeClaimName;
+        const claimName = this.claims.get(volumeName);
+        assert(claimName, `Storage ${volumeName} not found`);
+        return claimName;
     }
 
     getStorageClass(storageName?: string): pulumi.Output<string> {

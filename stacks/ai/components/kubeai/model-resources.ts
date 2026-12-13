@@ -1,4 +1,4 @@
-import { LocalVolume } from '@orangelab/pulumi';
+import { Application } from '@orangelab/pulumi';
 import * as kubernetes from '@pulumi/kubernetes';
 import * as pulumi from '@pulumi/pulumi';
 import assert from 'node:assert';
@@ -10,10 +10,8 @@ import {
 } from './model-config';
 
 interface ModelVolumeArgs {
-    appName: string;
-    namespace: pulumi.Input<string>;
+    app: Application;
     nodes: Map<string, ModelNodeSpec>;
-    parent: pulumi.Resource;
     storagePath: string;
 }
 
@@ -32,13 +30,13 @@ interface ModelLoaderArgs {
 
 interface ModelResourceArgs {
     appName: string;
+    claims: Map<string, pulumi.Output<string>>;
     definitions: ModelDefinition[];
     dependsOn: pulumi.Resource[];
     loaders: Map<string, kubernetes.batch.v1.Job>;
     namespace: pulumi.Input<string>;
     nodes: Map<string, ModelNodeSpec>;
     parent: pulumi.Resource;
-    volumes: Map<string, LocalVolume>;
 }
 
 const loaderScript = `set -e
@@ -58,29 +56,24 @@ for model in "$@"; do
   fi
 done`;
 
-export function createModelVolumes(args: ModelVolumeArgs): Map<string, LocalVolume> {
-    const volumes = new Map<string, LocalVolume>();
+export function createModelVolumes(
+    args: ModelVolumeArgs,
+): Map<string, pulumi.Output<string>> {
+    const claims = new Map<string, pulumi.Output<string>>();
     for (const node of args.nodes.values()) {
-        volumes.set(
-            node.name,
-            new LocalVolume(
-                `${args.appName}-storage-${node.name}`,
-                {
-                    affinity: nodeAffinity(node.name),
-                    appName: args.appName,
-                    claim: true,
-                    hostPath: args.storagePath,
-                    labels: {},
-                    namespace: args.namespace,
-                    size: node.storageSize,
-                    type: 'DirectoryOrCreate',
-                    volumeName: `models-${node.name}`,
-                },
-                { parent: args.parent },
-            ),
-        );
+        const name = `model-cache-${node.name}`;
+        args.app.addLocalStorage({
+            claim: true,
+            hostPath: args.storagePath,
+            name,
+            node: node.name,
+            size: node.storageSize,
+            type: 'DirectoryOrCreate',
+        });
+        assert(args.app.storage, 'Storage was not created');
+        claims.set(node.name, args.app.storage.getClaimName(name));
     }
-    return volumes;
+    return claims;
 }
 
 export function createModelLoaders(
@@ -226,11 +219,8 @@ function modelDependencies(
         return { dependsOn, url: definition.url };
     }
 
-    const volume = args.volumes.get(definition.node);
-    assert(volume, `Missing model volume for node '${definition.node}'.`);
-    const claimName = volume.volumeClaimName;
-    assert(claimName, `Missing model volume claim for node '${definition.node}'.`);
-    dependsOn.push(volume);
+    const claimName = args.claims.get(definition.node);
+    assert(claimName, `Missing model claim for node '${definition.node}'.`);
     const loader = args.loaders.get(definition.node);
     if (loader) dependsOn.push(loader);
     return {
@@ -261,23 +251,5 @@ function modelSpec(
             : {}),
         resourceProfile: `${modelResourceProfile(node, definition)}:1`,
         url,
-    };
-}
-
-function nodeAffinity(node: string): kubernetes.types.input.core.v1.VolumeNodeAffinity {
-    return {
-        required: {
-            nodeSelectorTerms: [
-                {
-                    matchExpressions: [
-                        {
-                            key: 'kubernetes.io/hostname',
-                            operator: 'In',
-                            values: [node],
-                        },
-                    ],
-                },
-            ],
-        },
     };
 }

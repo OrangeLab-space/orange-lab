@@ -16,7 +16,7 @@ export class MatterServer extends pulumi.ComponentResource {
         // Host's D-Bus socket for Bluetooth (BlueZ) access, used to commission
         // Matter devices over BLE without a phone.
         if (bluetoothEnabled) {
-            this.app.storage?.addDeviceMount({
+            this.app.addDeviceMount({
                 name: 'dbus',
                 hostPath: '/run/dbus',
                 type: 'Directory',

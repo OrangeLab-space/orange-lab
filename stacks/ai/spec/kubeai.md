@@ -5,7 +5,9 @@ Agent-facing detail for [`components/kubeai/kubeai.md`](../components/kubeai/kub
 ## Model storage
 
 - Each node's models live under `kubeai:modelStoragePath` (`/srv/kubeai-models`)
-  on that node, exposed to model pods through a static hostPath PV/PVC.
+  on that node, exposed to model pods through a static hostPath PV/PVC created
+  per node by the app's local storage (`node` names the model node, so the PV
+  affinity and the loader's node selector agree).
   `kubeai:modelNodes.<node>.storageSize` is that PV's nominal capacity: it is not
   a quota, and a static PVC cannot be expanded in place. The node disk is the
   real limit; check it with `df`, not `kubectl get pvc`.
@@ -15,6 +17,9 @@ Agent-facing detail for [`components/kubeai/kubeai.md`](../components/kubeai/kub
 - The loader uses `kubeai:images.ollama.<gpu>`; the default is
   `ollama/ollama:latest` for both GPUs. The model server uses the same image
   unless a per-model `image` overrides it.
+- A non-Ollama model with an explicit `url` is used verbatim, so it must name
+  the node's claim (`pvc://kubeai-model-cache-<node>/...`). Renaming a claim
+  requires updating those definitions.
 - Removing a `modelDefinition` deletes the Model resource but does not delete
   cached blobs. They stay under the node's hostPath until removed manually, and
   re-adding the definition reuses them.

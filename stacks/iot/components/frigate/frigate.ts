@@ -66,14 +66,14 @@ export class Frigate extends pulumi.ComponentResource {
         });
 
         if (coral) {
-            this.app.storage?.addDeviceMount({
+            this.app.addDeviceMount({
                 name: 'usb',
                 hostPath: '/dev/bus/usb',
                 type: 'Directory',
             });
         }
         for (const { name: deviceName, device } of devices) {
-            this.app.storage?.addDeviceMount({ name: deviceName, hostPath: device });
+            this.app.addDeviceMount({ name: deviceName, hostPath: device });
         }
 
         this.app.addConfigVolume({

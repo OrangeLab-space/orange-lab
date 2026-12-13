@@ -108,8 +108,12 @@ export class Nodes {
             : undefined;
     }
 
-    getLocalVolumeAffinity(): kubernetes.types.input.core.v1.VolumeNodeAffinity {
-        const requiredNodeLabel = config.require(this.args.appName, 'requiredNodeLabel');
+    getLocalVolumeAffinity(
+        node?: string,
+    ): kubernetes.types.input.core.v1.VolumeNodeAffinity {
+        const requiredNodeLabel = node
+            ? `kubernetes.io/hostname=${node}`
+            : config.require(this.args.appName, 'requiredNodeLabel');
         return {
             required: {
                 nodeSelectorTerms: [this.getNodeSelectorTerm(requiredNodeLabel)],

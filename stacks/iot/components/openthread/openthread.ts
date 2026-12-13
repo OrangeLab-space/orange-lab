@@ -11,8 +11,8 @@ export class OpenThreadBorderRouter extends pulumi.ComponentResource {
         const image = config.require(name, 'image');
         this.app = new Application(this, name).addStorage();
 
-        this.app.storage?.addDeviceMount({ name: 'rcp', hostPath: device });
-        this.app.storage?.addDeviceMount({ name: 'tun', hostPath: '/dev/net/tun' });
+        this.app.addDeviceMount({ name: 'rcp', hostPath: device });
+        this.app.addDeviceMount({ name: 'tun', hostPath: '/dev/net/tun' });
         this.app.addDeployment({
             env: {
                 OT_REST_LISTEN_ADDR: '0.0.0.0',

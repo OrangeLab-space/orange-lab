@@ -11,6 +11,7 @@ import { Storage } from './storage/storage';
 import {
     ConfigVolumeSpec,
     ContainerSpec,
+    DeviceMountSpec,
     EmptyVolumeSpec,
     LocalVolumeSpec,
     PersistentVolumeSpec,
@@ -188,6 +189,13 @@ export class Application {
 
     addLocalStorage(volume: LocalVolumeSpec) {
         this.getStorage().addLocalVolume(volume);
+        return this;
+    }
+
+    /** Adds a host device mount (e.g. a GPU or USB device). */
+    addDeviceMount(volume: DeviceMountSpec) {
+        if (this.storageOnly) return this;
+        this.getStorage().addDeviceMount(volume);
         return this;
     }
 

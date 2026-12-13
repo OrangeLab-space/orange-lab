@@ -210,6 +210,11 @@ export interface LocalVolumeSpec {
     name: string;
     localPath?: string;
     hostPath?: string;
+    /**
+     * Node name for the PV's hostname affinity; requires `claim` or `localPath`.
+     * Lets one app create a volume per node instead of pinning the whole app.
+     */
+    node?: string;
     size?: string;
     type?: 'Directory' | 'DirectoryOrCreate' | 'FileOrCreate' | 'CharDevice';
     claim?: boolean;

@@ -82,12 +82,14 @@ export class KubeAi extends pulumi.ComponentResource {
             parent: this,
             storagePath,
         };
-        const volumes = createModelVolumes({ ...resourceArgs, nodes });
+        const claims = createModelVolumes({ app: this.app, nodes, storagePath });
         // The host-path bindings are storage; chart, loaders and models follow
         // only while the app runs.
         if (this.app.storageOnly) return;
 
-        const dependsOn = [...this.app.helmReleases];
+        const storage = this.app.storage;
+        assert(storage, 'Storage was not created');
+        const dependsOn = [...this.app.helmReleases, storage];
         const loaders = createModelLoaders({
             ...resourceArgs,
             deadlineSeconds: modelLoaderDeadlineSeconds,
@@ -99,11 +101,11 @@ export class KubeAi extends pulumi.ComponentResource {
         });
         createModelResources({
             ...resourceArgs,
+            claims,
             definitions,
             dependsOn,
             loaders,
             nodes,
-            volumes,
         });
 
         if (config.enableMonitoring()) {

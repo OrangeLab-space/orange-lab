@@ -377,7 +377,8 @@ pulumi up
 
 # Expand storage size to 200GB (dynamic volumes)
 # Pulumi updates the PVC size on the next deploy; Longhorn expands the volume.
-# For local volumes the size is used for scheduling only.
+# For local volumes the size is nominal: Kubernetes requires it on the claim,
+# but it does not limit writes.
 # A static volume (fromVolume) is bound by name and its PVC cannot be resized:
 # disable the app, patch the Longhorn volume, then re-enable - see the
 # resize-storage skill below.
@@ -412,6 +413,11 @@ enough. A dynamic volume expands on the next deploy. A volume attached with
 the app, patch the Longhorn volume, then re-enable it. Agents: see the
 [resize-storage skill](/.agents/skills/resize-storage/SKILL.md) for the full
 procedure.
+
+A local volume with a claim pins its PV to the node, and Kubernetes treats that
+affinity as immutable: changing `<app>:requiredNodeLabel` replaces the PV/PVC on
+the next deploy, while the data stays on the host path. A direct `hostPath` mount
+has no PV, so changing the node selector only reschedules the pod.
 
 #### Using Static Volume Names
 
