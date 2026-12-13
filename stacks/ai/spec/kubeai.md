@@ -64,6 +64,9 @@ pulumi config rm kubeai:modelLoaderDeadlineSeconds
 - The `LlamaCpp` engine can serve a GGUF already in the model volume:
   `url: pvc://<claim>/<dir>?model=<file>`. Pin the image per model by digest
   when a llama.cpp feature must stay available across builds.
+- A multimodal GGUF needs its projector too: pass the `mmproj` blob from the
+  same volume as `--mmproj <blob>` in `args`. Without it llama.cpp rejects image
+  input with `500 image input is not supported - hint: ... provide the mmproj`.
 - If the GGUF carries an MTP head, `--spec-type draft-mtp` with
   `--spec-draft-n-max 2` enables speculative decoding. Acceptance depends on the
   model and prompt; measure it before keeping the flag.
