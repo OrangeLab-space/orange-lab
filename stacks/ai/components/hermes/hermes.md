@@ -4,6 +4,7 @@
 | ----------------- | ------------------------------------------------------------------- |
 | Homepage          | https://hermes-agent.nousresearch.com/                              |
 | Source code       | https://github.com/NousResearch/hermes-agent                        |
+| Releases          | https://github.com/NousResearch/hermes-agent/releases               |
 | Documentation     | https://hermes-agent.nousresearch.com/docs/                         |
 | Configuration     | https://hermes-agent.nousresearch.com/docs/user-guide/configuration |
 | Docker            | https://hermes-agent.nousresearch.com/docs/user-guide/docker        |

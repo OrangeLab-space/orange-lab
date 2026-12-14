@@ -42,13 +42,16 @@ config:
     orangelab:postgres/storageClass: longhorn
     orangelab:mariadb/storageClass: longhorn
     # Global Redis image - apps can override with <app>:redis/image
+    # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 
     ### Network ###
 
     # Global Tor sidecar image - apps can override with <app>:tor/image
-    orangelab:tor/image: docker.io/dockurr/tor:0.4.9.14
+    # Releases: https://github.com/dockur/tor/releases
+    orangelab:tor/image: docker.io/dockurr/tor:0.4.9.18
     # Global I2P sidecar image - apps can override with <app>:i2p/image
+    # Releases: https://github.com/PurpleI2P/i2pd/releases
     orangelab:i2p/image: docker.io/purplei2p/i2pd:release-3.0.0.1
 
     tailscale:enabled: false
@@ -63,6 +66,7 @@ config:
 
     traefik:enabled: false
     traefik:hostname: traefik
+    # Held at 42.x: 43.x upgrades CRDs and can break the Gateway API; upgrade on site
     traefik:version: '42.3.0'
     traefik:gatewayApiCrdUrl: 'https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml'
     # Pocket ID groups allowed to sign in (unset = unrestricted)
@@ -133,7 +137,7 @@ config:
     # Requires headscale:enabled. Create the API key first with
     # components/network/headplane/headscale-apikey.sh
     headplane:enabled: false
-    headplane:image: ghcr.io/tale/headplane:0.8.2
+    headplane:image: ghcr.io/tale/headplane:0.8.3
     headplane:hostname: headplane
     headplane:storageSize: 1Gi
     # Sign in with Pocket ID. Roles come from a group custom claim
@@ -170,7 +174,7 @@ config:
     # technitium:podNameservers: 1.1.1.1
 
     zot:enabled: false
-    zot:image: ghcr.io/project-zot/zot:v2.1.22
+    zot:image: ghcr.io/project-zot/zot:v2.1.24
     zot:hostname: registry
     zot:storageSize: 100Gi
     # Pocket ID groups allowed to sign in (unset = unrestricted)
@@ -270,6 +274,7 @@ config:
     mariadb-operator:enabled: false
 
     cloudnative-pg:enabled: false
+    # Held at 0.29.x: 0.30 (operator 1.31) defaults new clusters to PostgreSQL 19; pin a postgres image first
     cloudnative-pg:version: 0.29.2
 
     ### Monitoring ###
@@ -327,6 +332,7 @@ config:
 
     pocket:enabled: false
     pocket:hostname: pocket
+    # Held at v2: v3 is a major release; upgrade on site
     pocket:image: pocketid/pocket-id:v2.19.3
     pocket:storageSize: 1Gi
     # pocket:encryptionKey:

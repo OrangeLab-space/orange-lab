@@ -4,6 +4,7 @@
 | --------------------- | --------------------------------------------------------------------------------------------------- |
 | Homepage              | https://technitium.com/dns/                                                                         |
 | Source code           | https://github.com/TechnitiumSoftware/DnsServer                                                     |
+| Releases              | https://github.com/TechnitiumSoftware/DnsServer/releases                                            |
 | Documentation         | https://technitium.com/help/                                                                        |
 |                       | https://pocket-id.org/docs/client-examples/technitium-dns                                           |
 | Environment variables | https://raw.githubusercontent.com/TechnitiumSoftware/DnsServer/master/DockerEnvironmentVariables.md |
@@ -152,7 +153,7 @@ Cloudflare's hidden resolver is experimental and adds latency.
 The Tor image defaults to `orangelab:tor/image`; override it for this app with:
 
 ```sh
-pulumi config set technitium:tor/image docker.io/dockurr/tor:0.4.9.14
+pulumi config set technitium:tor/image docker.io/dockurr/tor:0.4.9.18
 ```
 
 Check the Tor client with:
@@ -223,16 +224,16 @@ pulumi config get technitium:auth/clientSecret --show-secrets
 
 Then enable SSO and fill in these exact fields:
 
-| Field                              | Value                                                               |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| Enable SSO                         | on                                                                  |
-| Authority                          | `https://login.<domain>`                                            |
-| Client ID                          | from `pulumi config get technitium:auth/clientId`                   |
-| Client Secret                      | from the command above                                              |
-| Metadata Address                   | `https://login.<domain>/.well-known/openid-configuration`           |
-| Scopes                             | `openid profile email groups` (includes `groups` for the group map) |
-| Allow Signup                       | on (auto-provisions accounts on first SSO login)                    |
-| Allow Signup Only for Mapped Users | on (only users in a mapped group can log in)                        |
+| Field                              | Value                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Enable SSO                         | on                                                                                              |
+| Authority                          | `https://login.<domain>`                                                                        |
+| Client ID                          | from `pulumi config get technitium:auth/clientId`                                               |
+| Client Secret                      | from the command above                                                                          |
+| Metadata Address                   | `https://login.<domain>/.well-known/openid-configuration`                                       |
+| Scopes                             | `openid profile email groups` (includes `groups` for the group map)                             |
+| Allow Signup                       | on (auto-provisions accounts on first SSO login)                                                |
+| Allow Signup Only for Mapped Users | on (only users in a mapped group can log in)                                                    |
 | Group Map                          | `admin:Administrators,technitium-admin:Administrators` (or matching `technitium:auth/groupMap`) |
 
 Saving restarts the web service; a **Login with SSO** button then appears on the login page.

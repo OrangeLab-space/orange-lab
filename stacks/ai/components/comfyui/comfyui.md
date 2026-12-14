@@ -1,13 +1,14 @@
 # ComfyUI
 
-|               |                                             |
-| ------------- | ------------------------------------------- |
-| Homepage      | https://www.comfy.org/                      |
-| Source code   | https://github.com/comfyanonymous/ComfyUI   |
-| Documentation | https://docs.comfy.org/                     |
-| Docker image  | https://hub.docker.com/r/yanwk/comfyui-boot |
-| Dockerfile    | https://github.com/YanWenKun/ComfyUI-Docker |
-| Endpoints     | `https://comfyui.<domain>/`                 |
+|               |                                               |
+| ------------- | --------------------------------------------- |
+| Homepage      | https://www.comfy.org/                        |
+| Source code   | https://github.com/comfyanonymous/ComfyUI     |
+| Releases      | https://github.com/Comfy-Org/ComfyUI/releases |
+| Documentation | https://docs.comfy.org/                       |
+| Docker image  | https://hub.docker.com/r/yanwk/comfyui-boot   |
+| Dockerfile    | https://github.com/YanWenKun/ComfyUI-Docker   |
+| Endpoints     | `https://comfyui.<domain>/`                   |
 
 Engine for image and video generation. It runs recent models (Flux,
 Qwen-Image, Z-Image) and is Open WebUI's image generation backend.

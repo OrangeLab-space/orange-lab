@@ -1,11 +1,12 @@
 # AMD GPU operator
 
-|                  |                                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| Homepage         | https://github.com/ROCm/gpu-operator                                                |
-| Docs             | https://instinct.docs.amd.com/projects/gpu-operator                                 |
-| Helm values      | https://github.com/ROCm/gpu-operator/blob/main/helm-charts/values.yaml              |
-| DeviceConfig ref | https://instinct.docs.amd.com/projects/gpu-operator/en/latest/fulldeviceconfig.html |
+|                             |                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| Homepage                    | https://github.com/ROCm/gpu-operator                                                |
+| Releases (metrics exporter) | https://github.com/ROCm/device-metrics-exporter/releases                            |
+| Docs                        | https://instinct.docs.amd.com/projects/gpu-operator                                 |
+| Helm values                 | https://github.com/ROCm/gpu-operator/blob/main/helm-charts/values.yaml              |
+| DeviceConfig ref            | https://instinct.docs.amd.com/projects/gpu-operator/en/latest/fulldeviceconfig.html |
 
 This component is needed to run GPU workloads using AMD devices with ROCm support.
 
@@ -62,7 +63,7 @@ AMD GPU dashboards and metrics for Prometheus are automatically installed when c
 - AMD - Job
 - AMD - Compute Node
 
-The metrics exporter image can be customized with `amd-gpu-operator:metricsExporter/image` (default `docker.io/rocm/device-metrics-exporter:v1.5.3`).
+The metrics exporter image can be customized with `amd-gpu-operator:metricsExporter/image` (default `docker.io/rocm/device-metrics-exporter:v1.5.4`).
 
 ```sh
 pulumi config set prometheus:enabled true

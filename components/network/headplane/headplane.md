@@ -1,10 +1,11 @@
 # Headplane (web UI for Headscale)
 
-|               |                                   |
-| ------------- | --------------------------------- |
-| Homepage      | https://github.com/tale/headplane |
-| Documentation | https://headplane.tale.dev        |
-| Source        | https://github.com/tale/headplane |
+|               |                                            |
+| ------------- | ------------------------------------------ |
+| Homepage      | https://github.com/tale/headplane          |
+| Documentation | https://headplane.tale.dev                 |
+| Source        | https://github.com/tale/headplane          |
+| Releases      | https://github.com/tale/headplane/releases |
 
 Web UI for the [Headscale](headscale.md) control plane. Headplane is a separate
 server that talks to Headscale over its gRPC admin API — it is not a Headscale
@@ -120,7 +121,7 @@ else their role from the Users page.
 
 | Key                      | Description                                                            |
 | ------------------------ | ---------------------------------------------------------------------- |
-| `headplane:image`        | Headplane version, default `ghcr.io/tale/headplane:0.8.2`              |
+| `headplane:image`        | Headplane version, default `ghcr.io/tale/headplane:0.8.3`              |
 | `headplane:hostname`     | Subdomain for this UI, default `headplane`                             |
 | `headplane:storageSize`  | Volume for Headplane's own SQLite (users, sessions, linked identities) |
 | `headplane:auth`         | Sign in with Pocket ID. Unset = API-key login only                     |

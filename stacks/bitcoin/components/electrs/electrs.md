@@ -3,6 +3,7 @@
 |              |                                                                    |
 | ------------ | ------------------------------------------------------------------ |
 | Homepage     | https://github.com/romanz/electrs                                  |
+| Releases     | https://github.com/romanz/electrs/releases                         |
 | Docker image | https://hub.docker.com/r/getumbrel/electrs                         |
 | Dockerfile   | https://github.com/getumbrel/docker-electrs/blob/master/Dockerfile |
 

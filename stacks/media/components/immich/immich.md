@@ -4,6 +4,8 @@
 | ------------------------------ | --------------------------------------------------------------------------------------------- |
 | Homepage                       | https://immich.app/                                                                           |
 | Source code                    | https://github.com/immich-app/immich                                                          |
+| Releases                       | https://github.com/immich-app/immich/releases                                                 |
+| Releases (valkey)              | https://github.com/valkey-io/valkey/releases                                                  |
 | Documentation                  | https://docs.immich.app/                                                                      |
 | Environment variables          | https://docs.immich.app/install/environment-variables                                         |
 | CLI commands                   | https://docs.immich.app/administration/server-commands                                        |

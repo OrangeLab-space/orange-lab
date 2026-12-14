@@ -4,6 +4,7 @@
 | -------------- | ------------------------------------------------------------------- |
 | Homepage       | https://slskd.org/                                                  |
 | Source code    | https://github.com/slskd/slskd                                      |
+| Releases       | https://github.com/slskd/slskd/releases                             |
 | Configuration  | https://github.com/slskd/slskd/blob/master/docs/config.md           |
 | Config example | https://github.com/slskd/slskd/blob/master/config/slskd.example.yml |
 | Docker Image   | https://hub.docker.com/r/slskd/slskd                                |

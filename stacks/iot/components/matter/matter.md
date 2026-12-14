@@ -3,6 +3,7 @@
 |              |                                                                             |
 | ------------ | --------------------------------------------------------------------------- |
 | Source code  | https://github.com/matter-js/matterjs-server                                |
+| Releases     | https://github.com/matter-js/matterjs-server/releases                       |
 | Docker Image | https://github.com/matter-js/matterjs-server/pkgs/container/matterjs-server |
 | WebSocket    | `ws://matter.matter:5580/ws`                                                |
 | Dashboard    | `https://matter.<domain>`                                                   |

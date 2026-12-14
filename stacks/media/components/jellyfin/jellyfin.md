@@ -1,13 +1,14 @@
 # Jellyfin
 
-|               |                                            |
-| ------------- | ------------------------------------------ |
-| Homepage      | https://jellyfin.org/                      |
-| Source code   | https://github.com/jellyfin/jellyfin       |
-| Docker Image  | https://hub.docker.com/r/jellyfin/jellyfin |
-| Documentation | https://jellyfin.org/docs/                 |
-| SSO Plugin    | https://github.com/K0lin/jellyfin-plugin-sso |
-| Endpoints     | `https://jellyfin.<domain>/`               |
+|               |                                               |
+| ------------- | --------------------------------------------- |
+| Homepage      | https://jellyfin.org/                         |
+| Source code   | https://github.com/jellyfin/jellyfin          |
+| Releases      | https://github.com/jellyfin/jellyfin/releases |
+| Docker Image  | https://hub.docker.com/r/jellyfin/jellyfin    |
+| Documentation | https://jellyfin.org/docs/                    |
+| SSO Plugin    | https://github.com/K0lin/jellyfin-plugin-sso  |
+| Endpoints     | `https://jellyfin.<domain>/`                  |
 
 Free Software Media System. Streaming movies, TV shows and music.
 
@@ -62,29 +63,29 @@ cd stacks/media
    `https://raw.githubusercontent.com/k0lin/jellyfin-plugin-sso/manifest-release/manifest.json`, install **SSO-Auth** from the catalog and restart.
 3. In **Dashboard -> My Plugins -> SSO-Auth**, add an OpenID provider:
 
-| Field                 | Value                                                          |
-| --------------------- | -------------------------------------------------------------- |
-| Provider name         | `pocketid` (must match the callback URL)                       |
-| OID Endpoint          | `https://pocket.<domain>/.well-known/openid-configuration`     |
-| Client ID / Secret    | From the script output                                         |
-| Enabled               | yes                                                            |
-| Enable Authorization  | yes (group membership controls admin status)                   |
-| Enable All Folders    | yes                                                            |
-| Roles                 | (empty - every user gets access)                               |
-| Admin Roles           | `admin`, `jellyfin-admin`                                      |
-| Role Claim            | `groups`                                                       |
-| Scopes                | `groups`                                                       |
-| Username claim        | `preferred_username`                                           |
-| Avatar URL format     | `@{picture}` (syncs the Pocket ID avatar)                      |
-| Disable Pushed Authorization | yes (Pocket ID rejects PAR)                             |
-| Scheme Override       | `https` (behind the ingress the plugin otherwise derives `http`) |
+| Field                        | Value                                                            |
+| ---------------------------- | ---------------------------------------------------------------- |
+| Provider name                | `pocketid` (must match the callback URL)                         |
+| OID Endpoint                 | `https://pocket.<domain>/.well-known/openid-configuration`       |
+| Client ID / Secret           | From the script output                                           |
+| Enabled                      | yes                                                              |
+| Enable Authorization         | yes (group membership controls admin status)                     |
+| Enable All Folders           | yes                                                              |
+| Roles                        | (empty - every user gets access)                                 |
+| Admin Roles                  | `admin`, `jellyfin-admin`                                        |
+| Role Claim                   | `groups`                                                         |
+| Scopes                       | `groups`                                                         |
+| Username claim               | `preferred_username`                                             |
+| Avatar URL format            | `@{picture}` (syncs the Pocket ID avatar)                        |
+| Disable Pushed Authorization | yes (Pocket ID rejects PAR)                                      |
+| Scheme Override              | `https` (behind the ingress the plugin otherwise derives `http`) |
 
 4. Restart Jellyfin (**Dashboard -> General -> Restart**) - the config page only renders after a restart.
-5. Add a **Sign in with Pocket ID** button under **Dashboard -> General -> Branding**, in the *Login disclaimer* block:
+5. Add a **Sign in with Pocket ID** button under **Dashboard -> General -> Branding**, in the _Login disclaimer_ block:
 
 `<form action="https://jellyfin.<domain>/sso/OID/start/pocketid"><button class="raised block emby-button button-submit">Sign in with Pocket ID</button></form>`
 
-And in the *Custom CSS code* block:
+And in the _Custom CSS code_ block:
 
 `a.raised.emby-button { padding: 0.9em 1em; color: inherit !important; } .disclaimerContainer { display: block; }`
 

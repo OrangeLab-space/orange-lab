@@ -1,10 +1,11 @@
 # Sonarr
 
-|               |                                                                  |
-| ------------- | ---------------------------------------------------------------- |
-| Homepage      | https://sonarr.tv/                                               |
-| Documentation | https://wiki.servarr.com/en/sonarr                               |
-| Docker Image  | https://docs.linuxserver.io/images/docker-sonarr/                |
+|               |                                                   |
+| ------------- | ------------------------------------------------- |
+| Homepage      | https://sonarr.tv/                                |
+| Releases      | https://github.com/Sonarr/Sonarr/releases         |
+| Documentation | https://wiki.servarr.com/en/sonarr                |
+| Docker Image  | https://docs.linuxserver.io/images/docker-sonarr/ |
 
 TV show collection manager. Integrates with Usenet and BitTorrent to acquire series and manage your library.
 

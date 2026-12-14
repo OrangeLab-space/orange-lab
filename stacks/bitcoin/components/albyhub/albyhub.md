@@ -4,6 +4,7 @@
 | ------------ | ------------------------------------------------- |
 | Homepage     | https://albyhub.com                               |
 | Source code  | https://github.com/getAlby/hub                    |
+| Releases     | https://github.com/getAlby/hub/releases           |
 | Docker image | https://github.com/getAlby/hub/pkgs/container/hub |
 
 Alby Hub is a self-custodial Lightning wallet with an embedded LDK node. Apps

@@ -12,6 +12,7 @@ config:
     mariadb-operator:enabled: false
     cloudnative-pg:enabled: false
     # longhorn:backupAllVolumes: false # read from the core stack by default
+    # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 
     vaultwarden:enabled: false

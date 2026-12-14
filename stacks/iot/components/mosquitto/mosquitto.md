@@ -1,13 +1,14 @@
 # Mosquitto
 
-|               |                                                        |
-| ------------- | ------------------------------------------------------ |
-| Homepage      | https://mosquitto.org/                                 |
-| Source code   | https://github.com/eclipse-mosquitto/mosquitto         |
-| Documentation | https://mosquitto.org/documentation/                   |
-| Configuration | https://mosquitto.org/man/mosquitto-conf-5.html        |
-| Docker Image  | https://hub.docker.com/_/eclipse-mosquitto             |
-| Endpoints     | `mqtt://mosquitto.mosquitto:1883` (cluster-internal)   |
+|               |                                                      |
+| ------------- | ---------------------------------------------------- |
+| Homepage      | https://mosquitto.org/                               |
+| Source code   | https://github.com/eclipse-mosquitto/mosquitto       |
+| Releases      | https://mosquitto.org/blog/categories/releases/      |
+| Documentation | https://mosquitto.org/documentation/                 |
+| Configuration | https://mosquitto.org/man/mosquitto-conf-5.html      |
+| Docker Image  | https://hub.docker.com/_/eclipse-mosquitto           |
+| Endpoints     | `mqtt://mosquitto.mosquitto:1883` (cluster-internal) |
 
 Eclipse Mosquitto is an MQTT broker used to connect [Frigate](../frigate/frigate.md)
 and [Home Assistant](../home-assistant/home-assistant.md). The broker is only

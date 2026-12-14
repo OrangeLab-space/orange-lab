@@ -1,11 +1,12 @@
 # Seerr
 
-|               |                                                                  |
-| ------------- | ---------------------------------------------------------------- |
-| Homepage      | https://docs.seerr.dev/                                          |
-| Documentation | https://docs.seerr.dev/                                          |
-| Docker Image  | https://github.com/seerr-team/seerr/pkgs/container/seerr         |
-| Endpoints     | `https://seerr.<domain>/`                                        |
+|               |                                                          |
+| ------------- | -------------------------------------------------------- |
+| Homepage      | https://docs.seerr.dev/                                  |
+| Releases      | https://github.com/seerr-team/seerr/releases             |
+| Documentation | https://docs.seerr.dev/                                  |
+| Docker Image  | https://github.com/seerr-team/seerr/pkgs/container/seerr |
+| Endpoints     | `https://seerr.<domain>/`                                |
 
 Media request management. Integrates with Jellyfin for auth and library sync, and Radarr/Sonarr for request fulfillment.
 

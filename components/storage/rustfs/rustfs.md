@@ -4,6 +4,8 @@
 | ----------------- | ---------------------------------------------------------------------- |
 | Homepage          | https://rustfs.dev/                                                    |
 | Source            | https://github.com/rustfs/rustfs/                                      |
+| Releases          | https://github.com/rustfs/rustfs/releases                              |
+| Releases (rc)     | https://github.com/rustfs/cli/releases                                 |
 | Documentation     | https://docs.rustfs.com/en/security-compliance/oidc                    |
 | Docker image      | https://hub.docker.com/r/rustfs/rustfs                                 |
 | Docker image (rc) | https://hub.docker.com/r/rustfs/rc                                     |

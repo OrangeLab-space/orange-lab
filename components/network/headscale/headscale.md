@@ -5,6 +5,7 @@
 | Homepage        | https://headscale.net/                                               |
 | Documentation   | https://headscale.net/stable/                                        |
 | Source          | https://github.com/juanfont/headscale                                |
+| Releases        | https://github.com/juanfont/headscale/releases                       |
 | Migration guide | [Migrating nodes to Headscale](../../../docs/headscale-migration.md) |
 | Web UI          | [Headplane](../headplane/headplane.md) — mesh-only admin UI          |
 

@@ -1,13 +1,14 @@
 # DroppedNeedle
 
-|               |                                                                         |
-| ------------- | ----------------------------------------------------------------------- |
-| Homepage      | https://www.droppedneedle.com/                                          |
-| Source code   | https://github.com/HabiRabbu/DroppedNeedle                              |
-| Documentation | https://droppedneedle.com/docs                                          |
-| Configuration | https://droppedneedle.com/docs/configuration                            |
-| Docker Image  | https://hub.docker.com/r/droppedneedle/droppedneedle                 |
-| Endpoints     | `https://droppedneedle.<domain>/`                                       |
+|               |                                                         |
+| ------------- | ------------------------------------------------------- |
+| Homepage      | https://www.droppedneedle.com/                          |
+| Source code   | https://github.com/HabiRabbu/DroppedNeedle              |
+| Releases      | https://github.com/DroppedNeedle/DroppedNeedle/releases |
+| Documentation | https://droppedneedle.com/docs                          |
+| Configuration | https://droppedneedle.com/docs/configuration            |
+| Docker Image  | https://hub.docker.com/r/droppedneedle/droppedneedle    |
+| Endpoints     | `https://droppedneedle.<domain>/`                       |
 
 Self-hosted music request, discovery, and library management app. It scans, tags, fingerprints, and organises your music library natively, and drives downloads through slskd (Soulseek). Gives a Spotify-like UI for your music library. Listen through web or mobile apps with OpenSubsonic and Jellyfin APIs compatibility.
 
@@ -48,9 +49,9 @@ cd stacks/media
 ```
 
 2. In DroppedNeedle **Settings -> Security**, enter:
-   - **Issuer URL**: the Pocket ID base URL from the first output (e.g. `https://login.<domain>`)
-   - **Client ID / Secret**: from the script output
-   - **Redirect URL**: `<droppedneedle URL>/api/v3/auth/oidc/callback` from the second output (the same URL registered with Pocket ID)
+    - **Issuer URL**: the Pocket ID base URL from the first output (e.g. `https://login.<domain>`)
+    - **Client ID / Secret**: from the script output
+    - **Redirect URL**: `<droppedneedle URL>/api/v3/auth/oidc/callback` from the second output (the same URL registered with Pocket ID)
 3. Save - an SSO button appears on the login page.
 
 Users who sign in via OIDC are created automatically on first login with the `User` role; an admin can promote them at **Settings -> Users**. OIDC users can add a password from their profile to also log in with a username.

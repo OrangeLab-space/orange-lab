@@ -4,6 +4,7 @@
 | --------------------- | ------------------------------------------------------ |
 | Homepage              | https://openwebui.com/                                 |
 | Source code           | https://github.com/open-webui/open-webui               |
+| Releases              | https://github.com/open-webui/open-webui/releases      |
 | Documentation         | https://docs.openwebui.com/                            |
 | Environment variables | https://docs.openwebui.com/reference/env-configuration |
 | Endpoints             | `https://webui.<domain>/`                              |
@@ -171,7 +172,7 @@ When OIDC is enabled:
 
 ## Upgrades
 
-`open-webui:image` is pinned (`v0.12.5-slim` by default). Keep it pinned: a
+`open-webui:image` is pinned (`v0.14.0-slim` by default). Keep it pinned: a
 rolling tag such as `main-slim` lets any `pulumi up` pick up a new version, and a
 minor upgrade runs a database migration as a side effect of an unrelated change.
 Upgrade deliberately by bumping the tag and deploying that on its own.

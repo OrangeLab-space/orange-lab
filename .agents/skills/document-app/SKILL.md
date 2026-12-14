@@ -74,12 +74,13 @@ Row order (skip rows that don't apply):
 
 1. **Homepage** — project landing page
 2. **Source code** — repository URL
-3. **Documentation** — official docs
-4. **Configuration** — dedicated config reference page, or source file when no page exists (e.g. ollama's `envconfig/config.go`)
-5. **Docker Image** + **Dockerfile** — image-based apps; registry link (usually Docker Hub) for browsing tags, Dockerfile at the upstream source path; name rows when the app ships multiple images (e.g. `Docker backend`)
-6. **Helm chart** + **Helm values** — chart-based apps; Artifact Hub page or chart directory + `values.yaml`
-7. **Operational notes** — link to `stacks/<module>/spec/<app>.md` when the component has one
-8. **Endpoints** (last) — `https://<app>.<domain>/` (hostname from `Pulumi.yaml`, `<domain>` kept as literal placeholder)
+3. **Releases** — upstream release page (usually `<repo>/releases`) for apps with a pinned image tag; the `upgrade-apps` skill reads it to find the latest version
+4. **Documentation** — official docs
+5. **Configuration** — dedicated config reference page, or source file when no page exists (e.g. ollama's `envconfig/config.go`)
+6. **Docker Image** + **Dockerfile** — image-based apps; registry link (usually Docker Hub) for browsing tags, Dockerfile at the upstream source path; name rows when the app ships multiple images (e.g. `Docker backend`)
+7. **Helm chart** + **Helm values** — chart-based apps; Artifact Hub page or chart directory + `values.yaml`
+8. **Operational notes** — link to `stacks/<module>/spec/<app>.md` when the component has one
+9. **Endpoints** (last) — `https://<app>.<domain>/` (hostname from `Pulumi.yaml`, `<domain>` kept as literal placeholder)
 
 Bespoke rows (e.g. `CLI commands`, `Model catalog`) only when warranted.
 
@@ -90,6 +91,7 @@ Example (image-based app):
 | ------------- | --------------------------------------------------- |
 | Homepage      | https://example.com/                                |
 | Source code   | https://github.com/org/repo                         |
+| Releases      | https://github.com/org/repo/releases                |
 | Documentation | https://docs.example.com/                           |
 | Configuration | https://docs.example.com/env                         |
 | Docker Image  | https://hub.docker.com/r/org/image                  |

@@ -4,6 +4,7 @@
 | ------------- | ---------------------------------------------------------------------- |
 | Homepage      | https://buzz.xyz/                                                      |
 | Source code   | https://github.com/block/buzz                                          |
+| Releases      | https://github.com/block/buzz/releases                                 |
 | Documentation | https://github.com/block/buzz/tree/main/docs                           |
 | Configuration | https://github.com/block/buzz/blob/main/deploy/compose/.env.example    |
 | Docker Image  | https://github.com/block/buzz/pkgs/container/buzz                      |

@@ -1,11 +1,12 @@
 # OpenThread Border Router
 
-|              |                                                       |
-| ------------ | ----------------------------------------------------- |
-| Homepage     | https://openthread.io/                                |
-| Source code  | https://github.com/openthread/ot-br-posix             |
-| Docker Image | https://hub.docker.com/r/openthread/border-router     |
-| REST API     | `http://openthread.openthread:8081`                   |
+|              |                                                    |
+| ------------ | -------------------------------------------------- |
+| Homepage     | https://openthread.io/                             |
+| Source code  | https://github.com/openthread/ot-br-posix          |
+| Releases     | https://github.com/openthread/ot-br-posix/releases |
+| Docker Image | https://hub.docker.com/r/openthread/border-router  |
+| REST API     | `http://openthread.openthread:8081`                |
 
 OpenThread Border Router (OTBR) owns the Thread radio and provides the REST API
 used by Home Assistant. The adapter must run Thread RCP firmware and cannot be
@@ -26,11 +27,11 @@ pulumi config set openthread:requiredNodeLabel "kubernetes.io/hostname=<node>"
 pulumi up
 ```
 
-| Setting                        | Description |
-| ------------------------------ | ----------- |
-| `openthread:device`            | Required. RCP adapter serial device on the pinned node. |
+| Setting                        | Description                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `openthread:device`            | Required. RCP adapter serial device on the pinned node.                      |
 | `openthread:OT_INFRA_IF`       | Required. Host interface connected to the normal IP network (e.g. `enp3s0`). |
-| `openthread:requiredNodeLabel` | Pin OTBR to the node with the adapter. |
+| `openthread:requiredNodeLabel` | Pin OTBR to the node with the adapter.                                       |
 
 Point `openthread:device` at the adapter's `/dev/serial/by-id/...` symlink (e.g.
 `/dev/serial/by-id/usb-Nabu_Casa_ZBT-2_<serial>-if00`) so it always resolves to

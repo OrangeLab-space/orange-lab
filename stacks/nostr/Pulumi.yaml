@@ -11,6 +11,7 @@ config:
     # orangelab:routingProvider: tailscale | traefik
     # orangelab:coreStackRef: <organization/project/stack>
     cloudnative-pg:enabled: false
+    # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 
     buzz:enabled: false

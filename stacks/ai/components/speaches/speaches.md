@@ -4,6 +4,7 @@
 | ------------- | ------------------------------------------------------------------- |
 | Homepage      | https://speaches.ai/                                                |
 | Source code   | https://github.com/speaches-ai/speaches                             |
+| Releases      | https://github.com/speaches-ai/speaches/releases                    |
 | Documentation | https://speaches.ai/                                                |
 | Configuration | https://speaches.ai/configuration/                                  |
 | Docker Image  | https://github.com/speaches-ai/speaches/pkgs/container/speaches     |

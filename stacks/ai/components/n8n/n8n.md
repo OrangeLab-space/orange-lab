@@ -5,6 +5,7 @@
 | Homepage              | https://n8n.io/                                      |
 | Documentation         | https://docs.n8n.io/                                 |
 | Source code           | https://github.com/n8n-io/n8n                        |
+| Releases              | https://github.com/n8n-io/n8n/releases               |
 | Environment variables | https://docs.n8n.io/reference/environment-variables/ |
 | Endpoints             | `https://n8n.<domain>/`                              |
 

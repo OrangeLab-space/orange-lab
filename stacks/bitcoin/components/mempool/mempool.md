@@ -4,6 +4,7 @@
 | --------------- | ---------------------------------------------- |
 | Homepage        | https://mempool.space/                         |
 | Source code     | https://github.com/mempool/mempool/tree/master |
+| Releases        | https://github.com/mempool/mempool/releases    |
 | Docker backend  | https://hub.docker.com/r/mempool/backend       |
 | Docker frontend | https://hub.docker.com/r/mempool/frontend      |
 

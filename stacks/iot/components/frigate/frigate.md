@@ -4,6 +4,7 @@
 | ------------- | ----------------------------------------------------------------- |
 | Homepage      | https://frigate.video/                                            |
 | Source code   | https://github.com/blakeblackshear/frigate                        |
+| Releases      | https://github.com/blakeblackshear/frigate/releases               |
 | Documentation | https://docs.frigate.video/                                       |
 | Configuration | https://docs.frigate.video/configuration/                         |
 | Docker Image  | https://github.com/blakeblackshear/frigate/pkgs/container/frigate |

@@ -13,8 +13,10 @@ config:
     cloudnative-pg:enabled: false
     # longhorn:backupAllVolumes: false # read from the core stack by default
     # Global Tor sidecar image - apps can override with <app>:tor/image
-    orangelab:tor/image: docker.io/dockurr/tor:0.4.9.14
+    # Releases: https://github.com/dockur/tor/releases
+    orangelab:tor/image: docker.io/dockurr/tor:0.4.9.18
     # Global I2P sidecar image - apps can override with <app>:i2p/image
+    # Releases: https://github.com/PurpleI2P/i2pd/releases
     orangelab:i2p/image: docker.io/purplei2p/i2pd:release-3.0.0.1
 
     # Default RPC users that will be created (comma-separated)
@@ -73,7 +75,7 @@ config:
     bitcoin-knots:maxconnections: 50
     bitcoin-knots:debug: false
     bitcoin-knots:debugexclude: addrman,bench,estimatefee,leveldb,libevent,mempool,net,txpackages,validation
-    bitcoin-knots:image: ghcr.io/retropex/bitcoin:29.3.knots20260507@sha256:366a8d1a939b002291a134aee6e03d1a10379f8dead646f8d30b296b88ee8380
+    bitcoin-knots:image: ghcr.io/retropex/bitcoin:29.4.2.knots20260508@sha256:0e634291a038dfc64b8fe0b6e7d12828f269e8592879811f7c04d4fabffe9f97
     bitcoin-knots:commandArgs: -datadir=/data
     bitcoin-knots:volumePath: /data
     # (Optional) Override image ENTRYPOINT and container user
@@ -87,6 +89,7 @@ config:
     electrs:storageSize: 200Gi
     electrs:storageClass: longhorn-single-replica
     electrs:hostname: electrs
+    # Held at 0.11.x: 0.12 needs bitcoind -rest=1, Bitcoin Core 31+ (not Knots 29) and a full reindex
     electrs:image: getumbrel/electrs:v0.11.1
 
     mempool:enabled: false

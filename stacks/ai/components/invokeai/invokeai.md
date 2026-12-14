@@ -4,6 +4,7 @@
 | --------------------- | --------------------------------------------------- |
 | Homepage              | https://invoke-ai.github.io/InvokeAI/               |
 | Source code           | https://github.com/invoke-ai/InvokeAI               |
+| Releases              | https://github.com/invoke-ai/InvokeAI/releases      |
 | Environment variables | https://invoke-ai.github.io/InvokeAI/configuration/ |
 | Tutorials             | https://www.youtube.com/@invokeai                   |
 | Endpoints             | `https://invokeai.<domain>/`                        |

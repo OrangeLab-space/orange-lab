@@ -3,6 +3,7 @@
 |               |                                                   |
 | ------------- | ------------------------------------------------- |
 | Homepage      | https://lidarr.audio/                             |
+| Releases      | https://github.com/Lidarr/Lidarr/releases         |
 | Documentation | https://wiki.servarr.com/en/lidarr                |
 | Docker Image  | https://docs.linuxserver.io/images/docker-lidarr/ |
 

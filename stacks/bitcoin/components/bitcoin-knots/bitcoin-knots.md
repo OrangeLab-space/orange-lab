@@ -3,6 +3,7 @@
 |              |                                                                             |
 | ------------ | --------------------------------------------------------------------------- |
 | Homepage     | https://bitcoinknots.org/                                                   |
+| Releases     | https://github.com/bitcoinknots/bitcoin/releases                            |
 | Docker image | https://github.com/Retropex/docker-bitcoind-prebuilt                        |
 | Dockerfile   | https://github.com/Retropex/docker-bitcoind-prebuilt/blob/master/Dockerfile |
 
@@ -12,10 +13,10 @@ Bitcoin Knots is an alternative node implementation based on Bitcoin Core with a
 pulumi config set bitcoin-knots:enabled true
 
 # (Recommended) Lock version
-pulumi config set bitcoin-knots:image ghcr.io/retropex/bitcoin:29.3.knots20260507
+pulumi config set bitcoin-knots:image ghcr.io/retropex/bitcoin:29.4.2.knots20260508
 # (Recommended) Add hash to make sure the image wasn't modified
-HASH=skopeo inspect docker://ghcr.io/retropex/bitcoin:29.3.knots20260507 | jq .Digest
-pulumi config set bitcoin-knots:image ghcr.io/retropex/bitcoin:29.3.knots20260507@sha256:$HASH
+HASH=skopeo inspect docker://ghcr.io/retropex/bitcoin:29.4.2.knots20260508 | jq .Digest
+pulumi config set bitcoin-knots:image ghcr.io/retropex/bitcoin:29.4.2.knots20260508@sha256:$HASH
 
 # Optional configuration
 pulumi config set bitcoin-knots:commandArgs "bitcoind -datadir=/data"
@@ -153,9 +154,9 @@ The sidecar uses `orangelab:tor/image` from `Pulumi.yaml`. Override it for the
 stack, or per node:
 
 ```sh
-pulumi config set orangelab:tor/image docker.io/dockurr/tor:0.4.9.14
+pulumi config set orangelab:tor/image docker.io/dockurr/tor:0.4.9.18
 # or
-pulumi config set bitcoin-knots:tor/image docker.io/dockurr/tor:0.4.9.14
+pulumi config set bitcoin-knots:tor/image docker.io/dockurr/tor:0.4.9.18
 ```
 
 ### I2P image
@@ -171,7 +172,7 @@ pulumi config set bitcoin-knots:i2p/image docker.io/purplei2p/i2pd:release-3.0.0
 
 ## Custom images
 
-By default `ghcr.io/retropex/bitcoin:29.3.knots20260507` images are used. You can other docker images as well.
+By default `ghcr.io/retropex/bitcoin:29.4.2.knots20260508` images are used. You can other docker images as well.
 
 Images can use different users for its operations. You can use `runAsUser: 999` to avoid root permissions in the container and `volumeOwnerUserId: 999` to fix volume permissions by running `chown 1000:1000 /data` before start. Ownership is fixed without recursion for speed; set `fixVolumePermissions` to `-R` (or `-Rv` for verbose output) when reusing existing data with wrong owners.
 

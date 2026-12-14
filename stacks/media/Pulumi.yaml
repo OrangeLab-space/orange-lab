@@ -16,13 +16,13 @@ config:
 
     immich:enabled: false
     immich:hostname: immich
-    immich:image: ghcr.io/immich-app/immich-server:v3.3.5
+    immich:image: ghcr.io/immich-app/immich-server:v3.4.2
     immich:storageSize: 50Gi
     immich:trustedProxies: '10.42.0.0/16,10.43.0.0/16' # clusterCidr,serviceCidr
     immich:machine-learning/enabled: false
-    immich:machine-learning/image: ghcr.io/immich-app/immich-machine-learning:v3.3.5
+    immich:machine-learning/image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
     immich:machine-learning/storageSize: 10Gi
-    immich:redis/image: docker.io/valkey/valkey:9@sha256:546304417feac0874c3dd576e0952c6bb8f06bb4093ea0c9ca303c73cf458f63
+    immich:redis/image: docker.io/valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
     immich:db/storageSize: 5Gi
     immich:db/image: ghcr.io/tensorchord/cloudnative-vectorchord:18.6
     immich:db/sharedPreloadLibraries: vchord.so

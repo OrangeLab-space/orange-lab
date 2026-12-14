@@ -122,7 +122,7 @@ config:
     # Open WebUI's own Ollama client: models come from agentgateway, and the image
     # default (host.docker.internal:11434) logs a connection error on every refresh.
     open-webui:ENABLE_OLLAMA_API: 'false'
-    open-webui:image: ghcr.io/open-webui/open-webui:v0.12.5-slim
+    open-webui:image: ghcr.io/open-webui/open-webui:v0.14.0-slim
     # Model backends are configured in the Admin UI. When agentgateway is enabled,
     # its OpenAI-compatible endpoint is connected automatically.
     # Pocket ID groups allowed to sign in (unset = unrestricted)
@@ -194,6 +194,7 @@ config:
 
     hermes:enabled: false
     hermes:hostname: hermes
+    # Held at v0.23: v1.0 blocks pushes and GitHub writes from webhook/cron turns; test the Forgejo route first
     hermes:image: nousresearch/hermes-agent:v0.23.6
     hermes:storageSize: 5Gi
     # Base SOUL.md seeded into the default profile; addon fragments are appended

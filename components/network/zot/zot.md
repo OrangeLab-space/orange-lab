@@ -4,6 +4,7 @@
 | ------------- | ------------------------------------------------------------- |
 | Homepage      | https://zotregistry.dev/                                      |
 | Source code   | https://github.com/project-zot/zot                            |
+| Releases      | https://github.com/project-zot/zot/releases                   |
 | Documentation | https://zotregistry.dev/                                      |
 | Docker Image  | https://github.com/project-zot/zot/pkgs/container/zot         |
 | Dockerfile    | https://github.com/project-zot/zot/blob/main/build/Dockerfile |

@@ -3,6 +3,7 @@
 |              |                                                                             |
 | ------------ | --------------------------------------------------------------------------- |
 | Homepage     | https://bitcoincore.org/                                                    |
+| Releases     | https://github.com/bitcoin/bitcoin/releases                                 |
 | Docker image | https://hub.docker.com/r/ruimarinho/bitcoin-core                            |
 | Dockerfile   | https://github.com/ruimarinho/docker-bitcoin-core/blob/master/32/Dockerfile |
 
@@ -150,9 +151,9 @@ The sidecar uses `orangelab:tor/image` from `Pulumi.yaml`. Override it for the
 stack, or per node:
 
 ```sh
-pulumi config set orangelab:tor/image docker.io/dockurr/tor:0.4.9.14
+pulumi config set orangelab:tor/image docker.io/dockurr/tor:0.4.9.18
 # or
-pulumi config set bitcoin-core:tor/image docker.io/dockurr/tor:0.4.9.14
+pulumi config set bitcoin-core:tor/image docker.io/dockurr/tor:0.4.9.18
 ```
 
 ### I2P image

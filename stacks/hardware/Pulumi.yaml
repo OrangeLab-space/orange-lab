@@ -23,4 +23,4 @@ config:
 
     amd-gpu-operator:enabled: false
     amd-gpu-operator:version: v1.5.1
-    amd-gpu-operator:metricsExporter/image: docker.io/rocm/device-metrics-exporter:v1.5.3
+    amd-gpu-operator:metricsExporter/image: docker.io/rocm/device-metrics-exporter:v1.5.4

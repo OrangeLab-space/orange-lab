@@ -1,10 +1,11 @@
 # Transmission
 
-|               |                                                                  |
-| ------------- | ---------------------------------------------------------------- |
-| Homepage      | https://transmissionbt.com/                                      |
-| Documentation | https://transmission.readthedocs.io/                             |
-| Docker Image  | https://docs.linuxserver.io/images/docker-transmission/          |
+|               |                                                         |
+| ------------- | ------------------------------------------------------- |
+| Homepage      | https://transmissionbt.com/                             |
+| Releases      | https://github.com/transmission/transmission/releases   |
+| Documentation | https://transmission.readthedocs.io/                    |
+| Docker Image  | https://docs.linuxserver.io/images/docker-transmission/ |
 
 BitTorrent client. Downloads media files acquired by Radarr and Sonarr.
 
@@ -50,7 +51,7 @@ Then add a **Remote Path Mapping** at **Settings → Download Clients → Remote
 
 Downloads are saved to `/downloads/complete` inside the container, which maps to the host's media downloads folder.
 
-In case of *Radarr* map `/downloads/complete/radarr` to `/media/downloads/complete/radarr/`
+In case of _Radarr_ map `/downloads/complete/radarr` to `/media/downloads/complete/radarr/`
 
 ## Seeding
 

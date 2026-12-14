@@ -1,10 +1,11 @@
 # Radarr
 
-|               |                                                                  |
-| ------------- | ---------------------------------------------------------------- |
-| Homepage      | https://radarr.video/                                            |
-| Documentation | https://wiki.servarr.com/en/radarr                               |
-| Docker Image  | https://docs.linuxserver.io/images/docker-radarr/                |
+|               |                                                   |
+| ------------- | ------------------------------------------------- |
+| Homepage      | https://radarr.video/                             |
+| Releases      | https://github.com/Radarr/Radarr/releases         |
+| Documentation | https://wiki.servarr.com/en/radarr                |
+| Docker Image  | https://docs.linuxserver.io/images/docker-radarr/ |
 
 Movie collection manager. Integrates with Usenet and BitTorrent to acquire movies and manage your library.
 

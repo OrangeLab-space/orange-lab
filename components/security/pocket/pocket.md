@@ -4,6 +4,7 @@
 | ------------- | -------------------------------------------------------------- |
 | Homepage      | https://pocket-id.org/                                         |
 | Source code   | https://github.com/pocket-id/pocket-id                         |
+| Releases      | https://github.com/pocket-id/pocket-id/releases                |
 | Documentation | https://pocket-id.org/docs/introduction                        |
 | Configuration | https://pocket-id.org/docs/configuration/environment-variables |
 | Docker Image  | https://hub.docker.com/r/pocketid/pocket-id                    |

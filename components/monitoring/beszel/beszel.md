@@ -3,6 +3,7 @@
 |               |                                                   |
 | ------------- | ------------------------------------------------- |
 | Homepage      | https://beszel.dev/                               |
+| Releases      | https://github.com/henrygd/beszel/releases        |
 | Endpoints     | `https://beszel.<domain>/`                        |
 |               | `https://beszel.<domain>/_/`                      |
 | Documentation | https://pocket-id.org/docs/client-examples/beszel |

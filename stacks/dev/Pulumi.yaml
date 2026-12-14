@@ -10,6 +10,7 @@ config:
     # Required: tailscale | traefik
     # orangelab:routingProvider: traefik
 
+    # Releases: https://github.com/redis/redis/releases
     orangelab:redis/image: docker.io/redis:8-alpine
 
     debug:enabled: false
@@ -69,7 +70,8 @@ config:
     #   secure: <REMOTE_TOKEN>
     # Once a day at 09:00 UTC.
     forgejo:mirrorSync/schedule: '0 9 * * *'
-    forgejo:mirrorSync/image: docker.io/alpine/git:2.54.0
+    # Releases: https://hub.docker.com/r/alpine/git/tags
+    forgejo:mirrorSync/image: docker.io/alpine/git:2.56.1
     # forgejo:auth: pocket
     # forgejo:auth/clientId: <client-id>
     # forgejo:auth/clientSecret:
