@@ -113,7 +113,7 @@ export class Frigate extends pulumi.ComponentResource {
     private addMediaStorage(app: Application, name: string) {
         const hostPath = config.get(name, 'media/hostPath');
         if (hostPath) {
-            app.addLocalStorage({ name: 'media', hostPath });
+            app.addHostPath({ name: 'media', hostPath });
         } else {
             app.addStorage({ name: 'media' });
         }

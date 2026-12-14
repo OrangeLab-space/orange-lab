@@ -13,7 +13,8 @@ import {
     ContainerSpec,
     DeviceMountSpec,
     EmptyVolumeSpec,
-    LocalVolumeSpec,
+    HostPathClaimVolumeSpec,
+    HostPathVolumeSpec,
     PersistentVolumeSpec,
 } from './types';
 import { Auth, OidcAuthConfig, OidcProviderSettings } from './utils/auth';
@@ -187,8 +188,13 @@ export class Application {
         return this;
     }
 
-    addLocalStorage(volume: LocalVolumeSpec) {
-        this.getStorage().addLocalVolume(volume);
+    addHostPath(volume: HostPathVolumeSpec) {
+        this.getStorage().addHostPath(volume);
+        return this;
+    }
+
+    addHostPathClaim(volume: HostPathClaimVolumeSpec) {
+        this.getStorage().addHostPathClaim(volume);
         return this;
     }
 

@@ -33,7 +33,7 @@ export class Speaches extends pulumi.ComponentResource {
         }
 
         this.app = new Application(this, name);
-        this.app.addLocalStorage({
+        this.app.addHostPath({
             name: storageName,
             hostPath: config.require(name, 'storagePath'),
             type: 'DirectoryOrCreate',

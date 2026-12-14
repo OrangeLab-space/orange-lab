@@ -29,7 +29,7 @@ export class Jellyfin extends pulumi.ComponentResource {
         }
 
         if (mediaStorage.hostPath) {
-            this.app.addLocalStorage({
+            this.app.addHostPath({
                 name: 'media-local',
                 hostPath: mediaStorage.hostPath,
             });

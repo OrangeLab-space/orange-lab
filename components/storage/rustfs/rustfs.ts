@@ -24,7 +24,7 @@ export class Rustfs extends pulumi.ComponentResource {
 
         this.app = new Application(this, name, {
             oidc: args.oidc,
-        }).addLocalStorage({
+        }).addHostPath({
             name: 'data',
             hostPath: config.require(name, 'dataPath'),
         });

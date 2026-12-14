@@ -62,8 +62,7 @@ export function createModelVolumes(
     const claims = new Map<string, pulumi.Output<string>>();
     for (const node of args.nodes.values()) {
         const name = `model-cache-${node.name}`;
-        args.app.addLocalStorage({
-            claim: true,
+        args.app.addHostPathClaim({
             hostPath: args.storagePath,
             name,
             node: node.name,

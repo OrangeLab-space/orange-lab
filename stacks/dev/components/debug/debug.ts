@@ -45,10 +45,9 @@ export class Debug extends pulumi.ComponentResource {
             this.app.addStorage({ fromVolume: this.fromVolume });
         }
         if (this.exportPath) {
-            this.app.addLocalStorage({
+            this.app.addHostPath({
                 name: 'local',
                 hostPath: this.exportPath,
-                size: '100Gi',
             });
         }
 

@@ -38,7 +38,7 @@ export class ComfyUI extends pulumi.ComponentResource {
         this.model = modelFile ? loadComfyUIModelFile(modelFile) : undefined;
 
         this.app = new Application(this, name);
-        this.app.addLocalStorage({
+        this.app.addHostPath({
             name: 'models',
             hostPath: config.require(name, 'storagePath'),
             type: 'DirectoryOrCreate',

@@ -22,8 +22,8 @@ export class Sonarr extends pulumi.ComponentResource {
                 size: mediaStorage.storageSize,
                 accessMode: 'ReadWriteMany',
             });
-        } else {
-            this.app.addLocalStorage({
+        } else if (mediaStorage.hostPath) {
+            this.app.addHostPath({
                 name: 'media',
                 hostPath: mediaStorage.hostPath,
             });

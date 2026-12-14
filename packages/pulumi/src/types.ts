@@ -202,22 +202,23 @@ export interface SidecarSpec {
 }
 
 /**
- * Represents a local volume using local-path provisioner or direct hostPath.
- * Use localPath for PV/PVC mode, or hostPath for direct hostPath mode.
- * Set claim when hostPath should be exposed through a PV/PVC.
+ * Represents a direct hostPath volume mounted into the pod, without a PV/PVC.
+ * Pin the app with `<app>:requiredNodeLabel` so it lands on the node owning the path.
  */
-export interface LocalVolumeSpec {
+export interface HostPathVolumeSpec {
     name: string;
-    localPath?: string;
-    hostPath?: string;
-    /**
-     * Node name for the PV's hostname affinity; requires `claim` or `localPath`.
-     * Lets one app create a volume per node instead of pinning the whole app.
-     */
+    hostPath: string;
+    type?: 'Directory' | 'DirectoryOrCreate' | 'FileOrCreate';
+}
+
+/**
+ * Represents a hostPath wrapped in a static PV/PVC.
+ * `size` is the nominal PVC request; `node` pins the PV by hostname and falls
+ * back to `<app>:requiredNodeLabel` when omitted.
+ */
+export interface HostPathClaimVolumeSpec extends HostPathVolumeSpec {
     node?: string;
-    size?: string;
-    type?: 'Directory' | 'DirectoryOrCreate' | 'FileOrCreate' | 'CharDevice';
-    claim?: boolean;
+    size: string;
 }
 
 /**

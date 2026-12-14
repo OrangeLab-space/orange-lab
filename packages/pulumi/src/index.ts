@@ -12,7 +12,6 @@ export {
     METRICS_EXPORTER_RESOURCES,
     REDIS_RESOURCES,
 } from './resources';
-export { LocalVolume, LocalVolumeArgs } from './storage/local-volume';
 export {
     ConfigVolumeSpec,
     ContainerResources,
@@ -22,10 +21,11 @@ export {
     DeviceMountSpec,
     EmptyVolumeSpec,
     GpuType,
+    HostPathClaimVolumeSpec,
+    HostPathVolumeSpec,
     HttpEndpointInfo,
     HttpRouteSpec,
     InitContainerSpec,
-    LocalVolumeSpec,
     PersistentVolumeSpec,
     PublicTcpServiceConfig,
     RoutingProvider,

@@ -10,7 +10,8 @@ import {
     ConfigVolumeSpec,
     DeviceMountSpec,
     EmptyVolumeSpec,
-    LocalVolumeSpec,
+    HostPathClaimVolumeSpec,
+    HostPathVolumeSpec,
     PersistentVolumeSpec,
 } from '../types';
 import { LocalVolume } from './local-volume';
@@ -51,30 +52,35 @@ export class Storage extends pulumi.ComponentResource {
         return Array.from(this.volumes.values());
     }
 
-    getLocalVolumes(): kubernetes.types.input.core.v1.Volume[] {
-        return Array.from(this.localVolumes.values()).map(volume =>
-            volume.getVolumeDefinition(),
-        );
-    }
-
-    addLocalVolume(spec: LocalVolumeSpec) {
+    addHostPath(spec: HostPathVolumeSpec) {
         const volumeName = this.getVolumeName(spec.name);
-        const usesClaim = spec.localPath !== undefined || spec.claim === true;
-        assert(
-            !(spec.node && !usesClaim),
-            `${this.appName}:${spec.name} node requires claim or localPath`,
-        );
         const volume = new LocalVolume(
             `${this.appName}-storage-${volumeName}`,
             {
-                affinity: this.args.nodes.getLocalVolumeAffinity(
-                    usesClaim ? spec.node : undefined,
-                ),
+                affinity: this.args.nodes.getLocalVolumeAffinity(),
                 appName: this.appName,
-                claim: spec.claim,
                 hostPath: spec.hostPath,
                 labels: this.args.metadata.get({ component: volumeName }).labels,
-                localPath: spec.localPath,
+                namespace: this.args.metadata.namespace,
+                type: spec.type,
+                volumeName: spec.name,
+            },
+            { parent: this },
+        );
+        this.localVolumes.set(volumeName, volume);
+        this.volumes.set(volumeName, volume.getVolumeDefinition());
+    }
+
+    addHostPathClaim(spec: HostPathClaimVolumeSpec) {
+        const volumeName = this.getVolumeName(spec.name);
+        const volume = new LocalVolume(
+            `${this.appName}-storage-${volumeName}`,
+            {
+                affinity: this.args.nodes.getLocalVolumeAffinity(spec.node),
+                appName: this.appName,
+                claim: true,
+                hostPath: spec.hostPath,
+                labels: this.args.metadata.get({ component: volumeName }).labels,
                 namespace: this.args.metadata.namespace,
                 size: spec.size,
                 type: spec.type,
@@ -84,9 +90,8 @@ export class Storage extends pulumi.ComponentResource {
         );
         this.localVolumes.set(volumeName, volume);
         this.volumes.set(volumeName, volume.getVolumeDefinition());
-        if (volume.volumeClaimName) {
-            this.claims.set(volumeName, volume.volumeClaimName);
-        }
+        assert(volume.volumeClaimName, `Claim for ${volumeName} was not created`);
+        this.claims.set(volumeName, volume.volumeClaimName);
     }
 
     addEmptyVolume(volume: EmptyVolumeSpec) {
