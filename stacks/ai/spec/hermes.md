@@ -23,6 +23,11 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - `collectAddons` prefixes each addon's init containers with its `name`
   (`buzz-install-cli`, `cluster-seed-watch`); the core's own steps are `core-*`.
   An addon declares only the step (`install-cli`).
+- `hermes:fixVolumePermissions` defaults to `-R`, so the library's
+  `fix-volume-permissions` step, which runs after every addon step, chowns the
+  whole volume. Steps that call the Hermes CLI run as root, and since v1 each call
+  also writes plugin staging (`runtime/`), locks (`cache/`), `logs/` and `.bak`
+  copies; root-owned, they stop the gateway staging provider plugins.
 - Env from `addons` follows the core env in the pod, and `.env` files a deploy
   seeds win over pod env at load: one owner per setting.
 
