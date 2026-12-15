@@ -187,6 +187,8 @@ export class Prometheus extends pulumi.ComponentResource {
                         },
                         prometheusSpec: {
                             affinity: this.nodes.getAffinity(),
+                            // WAL replay after an outage outlives the 15-min default
+                            maximumStartupDurationSeconds: 3600,
                             podMonitorSelectorNilUsesHelmValues: false,
                             probeSelectorNilUsesHelmValues: false,
                             ruleSelectorNilUsesHelmValues: false,
