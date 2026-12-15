@@ -87,6 +87,10 @@ export class Longhorn extends pulumi.ComponentResource {
                         this.name,
                         'backupExecutionTimeout',
                     ),
+                    concurrentAutomaticEngineUpgradePerNodeLimit: config.require(
+                        'longhorn',
+                        'concurrentAutomaticEngineUpgradePerNodeLimit',
+                    ),
                     concurrentReplicaRebuildPerNodeLimit: config.require(
                         'longhorn',
                         'concurrentReplicaRebuildPerNodeLimit',

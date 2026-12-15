@@ -221,7 +221,7 @@ config:
     ### Storage ###
 
     longhorn:enabled: false
-    longhorn:version: 1.13.0
+    longhorn:version: 1.13.1
     longhorn:hostname: longhorn
     # Run Longhorn components on tainted Longhorn nodes
     # longhorn:tolerations: key=value:NoSchedule,key2=value2:NoSchedule
@@ -231,6 +231,8 @@ config:
     longhorn:replicaCount: 2
     # Max concurrent replica rebuilds per node
     longhorn:concurrentReplicaRebuildPerNodeLimit: 2
+    # Max volumes per node moved to a new engine after an upgrade (0 = manual)
+    longhorn:concurrentAutomaticEngineUpgradePerNodeLimit: 2
     longhorn:snapshotEnabled: false
     longhorn:snapshotCron: '0 * * * *' # every hour
     longhorn:snapshotRetain: 10

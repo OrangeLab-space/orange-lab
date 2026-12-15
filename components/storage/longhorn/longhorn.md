@@ -53,6 +53,10 @@ pulumi config set longhorn:replicaAutoBalance best-effort
 # "best-effort" - creates a local replica when possible (better performance but requires migrating volume to local node before start)
 pulumi config set longhorn:dataLocality best-effort
 
+# Volumes per node moved to the new engine after a Longhorn upgrade (default 2)
+# "0" - upgrade engines per volume in the UI
+pulumi config set longhorn:concurrentAutomaticEngineUpgradePerNodeLimit 0
+
 pulumi up
 ```
 
@@ -90,7 +94,7 @@ By default, Longhorn stores data at `/var/lib/longhorn/` (root disk). To use a d
 4. Click **Add Disk**
 5. **Path:** `/mnt/<mount>/longhorn`
 6. **Enable Scheduling:** ✅
-8. Click **Save**
+7. Click **Save**
 
 ## Troubleshooting
 
