@@ -79,7 +79,7 @@ export class Hermes extends pulumi.ComponentResource {
             return;
         }
 
-        const webhook = new HermesWebhook(name, this);
+        const webhook = new HermesWebhook(name);
         const addons = buildAddons(this.addonContext(webhook), {
             imageGeneration: args.imageGeneration,
         });

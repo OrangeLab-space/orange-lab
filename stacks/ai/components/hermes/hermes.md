@@ -26,6 +26,10 @@ default profile monitors your cluster and chats over White Noise, and uses
 cd stacks/ai
 pulumi config set hermes:enabled true
 
+# (Required) shared HMAC secret webhook senders sign with
+SECRET=$(openssl rand -base64 32)
+pulumi config set hermes:webhook/secret "$SECRET" --secret
+
 # (Recommended) Run on a model agentgateway serves
 pulumi config set agentgateway:clients open-webui,hermes
 pulumi config set hermes:model model/default
@@ -272,12 +276,11 @@ name has to be repointed; the deploy only seeds and merges the route it declares
 pulumi stack output --json | jq -r '.endpoints.cluster["hermes-webhook"]'
 
 # The shared HMAC secret the sender signs with
-pulumi stack output --show-secrets --json | jq -r '.apps.hermes.webhookSecret'
+pulumi config get hermes:webhook/secret
 ```
 
-The secret is generated on first deploy. Pin it with
-`pulumi config set --secret hermes:webhook/secret <value>` when it has to be known
-beforehand, and keep both ends on that value.
+The secret is `hermes:webhook/secret`, set at installation. Keep both ends on that
+value.
 
 Add the hook on the repository under **Settings → Webhooks → Add webhook**:
 

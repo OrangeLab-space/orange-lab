@@ -1,4 +1,4 @@
-import { config, createPassword } from '@orangelab/pulumi';
+import { config } from '@orangelab/pulumi';
 import * as pulumi from '@pulumi/pulumi';
 
 /** HMAC-signed event listener for scripts and forges; cluster-only like the API port. */
@@ -10,13 +10,8 @@ export class HermesWebhook {
     /** Shared HMAC secret for the webhook listener; every route falls back to it. */
     public readonly secret: pulumi.Output<string>;
 
-    constructor(
-        private readonly name: string,
-        parent: pulumi.Resource,
-    ) {
-        this.secret =
-            config.getSecret(name, 'webhook/secret') ??
-            createPassword(parent, `${name}-webhook-secret`, { length: 48 });
+    constructor(private readonly name: string) {
+        this.secret = config.requireSecret(name, 'webhook/secret');
     }
 
     /** `platforms.webhook` block in `config.yaml` so CLI and dashboard see it enabled. */
