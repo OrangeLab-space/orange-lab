@@ -37,12 +37,12 @@ export class Buzz implements HermesAddon {
                 volumeMounts: [{ mountPath: dataPath }],
             },
             {
-                name: 'seed-buzz-profile',
+                name: 'publish-nostr-profile',
                 image: config.require(appName, 'buzz/cli/image'),
                 command: [
                     'sh',
                     '-c',
-                    readFileSync(join(__dirname, 'seed-profile.sh'), 'utf8'),
+                    readFileSync(join(__dirname, 'publish-nostr-profile.sh'), 'utf8'),
                 ],
                 env: {
                     BUZZ_CLI: this.bin,

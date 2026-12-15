@@ -46,7 +46,7 @@ export interface HermesAddon {
     envSecret?: () => Record<string, pulumi.Input<string>>;
     /**
      * Files for the read-only config volume, by ConfigMap key. A `*.env` name is
-     * merged into the profile's `.env` by `seed-profile.sh`.
+     * merged into the profile's `.env` by `seed-files.sh`.
      */
     files?: () => Record<string, pulumi.Input<string>>;
     /** Files for the same volume that carry a credential, by key. */

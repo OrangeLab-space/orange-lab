@@ -29,9 +29,9 @@ export class HermesInit {
     seed(envFiles: readonly string[]): InitContainerSpec {
         const { dataPath, recreateConfig, runtimeUserId, seedPath } = this.args;
         return {
-            name: 'seed-profile',
+            name: 'seed-files',
             image: 'alpine:3.24',
-            command: ['sh', '-c', readScript('seed-profile.sh')],
+            command: ['sh', '-c', readScript('seed-files.sh')],
             env: {
                 DATA_PATH: dataPath,
                 ENV_FILES: envFiles.join(','),

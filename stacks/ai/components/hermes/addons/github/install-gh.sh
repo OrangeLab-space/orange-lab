@@ -6,7 +6,7 @@ set -eu
 #   USER_ID     uid/gid that owns the installed binary
 #   GH_VERSION  release to install, e.g. 2.103.3
 
-# `gh` is not in the image either; its token comes from `.env` (see seed-profile.sh).
+# `gh` is not in the image either; its token comes from `.env` (see seed-files.sh).
 bin="$DATA_PATH/.local/bin"
 mkdir -p "$bin"
 

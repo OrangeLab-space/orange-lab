@@ -19,7 +19,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
 - An addon that owns files on the volume copies them in its own init step
   (`addons/forgejo/seed-forgejo.sh`, `addons/comfyui/seed-image-gen.sh`). A
   `*.env` file it contributes is merged into the launch profile's `.env` by
-  `seed-profile.sh`, which receives the names through `ENV_FILES`.
+  `seed-files.sh`, which receives the names through `ENV_FILES`.
 - Env from `addons` follows the core env in the pod, and `.env` files a deploy
   seeds win over pod env at load: one owner per setting.
 
@@ -86,7 +86,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   that folds members into `auto_join` channels, so join each channel explicitly
   (`buzz channels join`, or an admin adds it in the channel sidebar) — a
   non-member channel is skipped with `restricted: not a channel member`.
-- The deploy publishes that profile itself: a `seed-buzz-profile` init step runs
+- The deploy publishes that profile itself: a `publish-nostr-profile` init step runs
   after the CLI install and before the gateway, writing `buzz/profileName`,
   `buzz/profilePicture` and `buzz/profileAbout` when the relay has no profile or
   when they differ from the marker it wrote last
@@ -185,7 +185,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   sessions, skills, cron) inside the single multiplexed gateway — not a security
   or tenant isolation boundary. Tenants needing separate data, credentials, or
   cluster/repo permissions require separate application instances.
-- `init/seed-profiles.sh` runs from the mounted config volume after `seed-profile`
+- `init/seed-profiles.sh` runs from the mounted config volume after `seed-files`
   on every start (calling `init/merge-routes.py` for the JSON route merge). It
   sets `gateway.multiplex_profiles: true` and reconciles `profile-<name>` entries
   in the launch profile's `gateway.profile_routes` from `hermes:marmot/npubs`
