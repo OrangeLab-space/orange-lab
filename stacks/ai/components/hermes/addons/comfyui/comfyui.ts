@@ -12,6 +12,8 @@ const plugin = 'image_gen/comfyui';
  * CLI writes because the backend has no env-var equivalent.
  */
 export class ComfyUi implements HermesAddon {
+    readonly name = 'comfyui';
+
     constructor(
         private readonly ctx: AddonContext,
         private readonly connection: ComfyUIConnection,

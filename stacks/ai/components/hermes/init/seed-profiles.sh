@@ -13,6 +13,7 @@ set -euo pipefail
 #   MODEL_REASONING_EFFORT agent.reasoning_effort re-applied on every start
 #   STT_CONFIG             JSON stt block the deploy re-applies on every start
 #   USER_ID                uid/gid that owns the created profile files
+#   WEBAPP_CONFIG          JSON webapp block the deploy re-applies on every start
 
 export HERMES_HOME="$DATA_PATH"
 export HOME="$DATA_PATH"
@@ -68,6 +69,8 @@ current_routes=$(hermes config get --json --raw gateway.profile_routes 2>/dev/nu
 merged_routes=$(printf '%s' "$current_routes" | "$PYTHON_BIN" "$SEED_PATH/merge-routes.py")
 hermes config set gateway.multiplex_profiles true
 hermes config set gateway.profile_routes "$merged_routes"
+# The gateway serves the Webapp from the launch profile's config only.
+hermes config set --force webapp "$WEBAPP_CONFIG"
 chown "$USER_ID:$USER_ID" "$DATA_PATH/config.yaml"
 
 #

@@ -21,6 +21,8 @@ const seedPath = '/opt/hermes-seed';
 const runtimeUserId = 10000;
 /** OpenAI-compatible API for in-cluster clients; kept off the app's public hostname. */
 const apiServerPort = 8642;
+/** The gateway's Webapp, which replaced the deprecated `hermes dashboard` on 9119. */
+const webappPort = 9120;
 
 export interface HermesArgs {
     /** Virtual key for the `hermes` agentgateway client. */
@@ -210,7 +212,7 @@ export class Hermes extends pulumi.ComponentResource {
             ...Object.keys(addons.secretFiles).filter(name => name.endsWith('.env')),
         ];
         const ports: ServicePort[] = [
-            { name: 'http', port: 9119 },
+            { name: 'http', port: webappPort },
             { exposure: 'internal', name: 'webhook', port: webhook.port },
             ...(this.apiServerEnabled
                 ? [{ exposure: 'internal' as const, name: 'api', port: apiServerPort }]
@@ -241,6 +243,7 @@ export class Hermes extends pulumi.ComponentResource {
                     modelReasoningEffort: hermesConfig.modelReasoningEffort(),
                     routes: JSON.stringify(addons.profileRoutes),
                     sttConfig: hermesConfig.sttConfig(),
+                    webappConfig: this.webappConfig(),
                 }),
                 init.seedSoul(this.profiles.join(',')),
                 init.seedRoutes(),
@@ -263,6 +266,24 @@ export class Hermes extends pulumi.ComponentResource {
         });
     }
 
+    /**
+     * The Webapp listens on all interfaces behind the ingress; `public_url` sets the
+     * sign-in callback base. Config-only (no env override), so it is re-applied on
+     * every start.
+     */
+    private webappConfig(): pulumi.Output<string> {
+        return pulumi
+            .output(this.app.network.getHttpEndpointInfo().url)
+            .apply(url =>
+                JSON.stringify({
+                    enabled: true,
+                    host: '0.0.0.0',
+                    port: webappPort,
+                    public_url: url,
+                }),
+            );
+    }
+
     private getEnv(
         webhook: HermesWebhook,
         addons: AddonValues,
@@ -277,11 +298,9 @@ export class Hermes extends pulumi.ComponentResource {
             ...(this.apiServerEnabled
                 ? { API_SERVER_HOST: '0.0.0.0', API_SERVER_PORT: String(apiServerPort) }
                 : {}),
-            HERMES_DASHBOARD: '1',
             HERMES_DASHBOARD_BASIC_AUTH_USERNAME: this.app.oidc ? undefined : 'admin',
             HERMES_DASHBOARD_OIDC_CLIENT_ID: this.app.oidc?.clientId,
             HERMES_DASHBOARD_OIDC_ISSUER: oidcIssuer,
-            HERMES_DASHBOARD_PUBLIC_URL: this.app.network.getHttpEndpointInfo().url,
             ...webhook.env(),
             ...addons.env,
         };

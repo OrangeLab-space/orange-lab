@@ -13,7 +13,7 @@
 | Operational notes | [spec/hermes.md](../../spec/hermes.md)                              |
 | Endpoints         | `https://hermes.<domain>/`                                          |
 
-Self-improving agent with a dashboard, chat, sessions, memory and cron. The
+Self-improving agent with a web app, chat, sessions, memory and cron. The
 default profile monitors your cluster and chats over White Noise, and uses
 [agentgateway](./agentgateway.md) for models when one is configured.
 

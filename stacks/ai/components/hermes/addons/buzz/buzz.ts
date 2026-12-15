@@ -10,6 +10,8 @@ import { AddonContext, HermesAddon } from '../../addon';
  * adapter shells out to has to land on the volume.
  */
 export class Buzz implements HermesAddon {
+    readonly name = 'buzz';
+
     private readonly bin: string;
 
     constructor(private readonly ctx: AddonContext) {
@@ -21,7 +23,7 @@ export class Buzz implements HermesAddon {
         const { appName, dataPath, runtimeUserId } = this.ctx;
         return [
             {
-                name: 'install-buzz-cli',
+                name: 'install-cli',
                 image: config.require(appName, 'buzz/cli/image'),
                 command: [
                     'sh',
@@ -64,7 +66,7 @@ export class Buzz implements HermesAddon {
                 runAsUser: 0,
             },
             {
-                name: 'seed-buzz-channel-models',
+                name: 'seed-channel-models',
                 image: this.ctx.image,
                 command: [
                     'bash',

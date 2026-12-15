@@ -174,6 +174,8 @@ const rules: kubernetes.types.input.rbac.v1.PolicyRule[] = [
 ];
 
 export class ClusterAccess extends pulumi.ComponentResource implements HermesAddon {
+    readonly name = 'cluster';
+
     public readonly serviceAccount?: kubernetes.core.v1.ServiceAccount;
     private readonly enabled: boolean;
 
@@ -259,7 +261,7 @@ export class ClusterAccess extends pulumi.ComponentResource implements HermesAdd
                 ? `marmot:${homeChannel}`
                 : 'local';
         return {
-            name: 'seed-cluster-watch',
+            name: 'seed-watch',
             image,
             command: [
                 '/opt/hermes/.venv/bin/python3',

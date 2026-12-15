@@ -15,6 +15,8 @@ const route = 'forgejo';
  * enabled.
  */
 export class Forgejo implements HermesAddon {
+    readonly name = 'forgejo';
+
     private readonly token: pulumi.Output<string>;
     private readonly agentLogin: string;
     private readonly url?: string;
@@ -30,7 +32,7 @@ export class Forgejo implements HermesAddon {
         const { dataPath, runtimeUserId, seedPath } = this.ctx;
         return [
             {
-                name: 'seed-forgejo',
+                name: 'seed-script',
                 image: 'alpine:3.24',
                 command: [
                     'sh',

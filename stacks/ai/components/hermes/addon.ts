@@ -37,6 +37,8 @@ export interface AddonContext {
  * returns and never names an addon itself.
  */
 export interface HermesAddon {
+    /** Addon name, prefixed to its init container names so the pod groups them. */
+    readonly name: string;
     /** Install or seed steps, given the final `plugins.enabled` list to write back. */
     initContainers?: (enabledPlugins: readonly string[]) => InitContainerSpec[];
     sidecars?: () => SidecarSpec[];
@@ -97,8 +99,11 @@ export function collectAddons(
         env: merge(addons.map(addon => addon.env?.() ?? {})),
         envSecret: merge(addons.map(addon => addon.envSecret?.() ?? {})),
         files: merge(addons.map(addon => addon.files?.() ?? {})),
-        initContainers: addons.flatMap(
-            addon => addon.initContainers?.(enabledPlugins) ?? [],
+        initContainers: addons.flatMap(addon =>
+            (addon.initContainers?.(enabledPlugins) ?? []).map(step => ({
+                ...step,
+                name: `${addon.name}-${step.name}`,
+            })),
         ),
         platforms: merge(addons.map(addon => addon.platforms?.() ?? {})),
         profileConfig: collect(addon =>

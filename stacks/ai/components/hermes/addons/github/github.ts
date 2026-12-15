@@ -11,6 +11,8 @@ import { AddonContext, HermesAddon } from '../../addon';
  * the token required.
  */
 export class Github implements HermesAddon {
+    readonly name = 'github';
+
     private readonly token: pulumi.Output<string>;
 
     constructor(private readonly ctx: AddonContext) {
@@ -52,7 +54,7 @@ export class Github implements HermesAddon {
     private login(): InitContainerSpec {
         const { dataPath, image, runtimeUserId, seedPath } = this.ctx;
         return {
-            name: 'login-gh',
+            name: 'login',
             image,
             command: ['sh', '-c', readFileSync(join(__dirname, 'login-gh.sh'), 'utf8')],
             env: {

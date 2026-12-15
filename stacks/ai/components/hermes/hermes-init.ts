@@ -29,7 +29,7 @@ export class HermesInit {
     seed(envFiles: readonly string[]): InitContainerSpec {
         const { dataPath, recreateConfig, runtimeUserId, seedPath } = this.args;
         return {
-            name: 'seed-files',
+            name: 'core-seed-files',
             image: 'alpine:3.24',
             command: ['sh', '-c', readScript('seed-files.sh')],
             env: {
@@ -66,10 +66,12 @@ export class HermesInit {
         routes: string;
         /** JSON `stt` block re-applied on every start. */
         sttConfig?: pulumi.Input<string>;
+        /** JSON `webapp` block re-applied on every start. */
+        webappConfig: pulumi.Input<string>;
     }): InitContainerSpec {
         const { dataPath, image, runtimeUserId, seedPath } = this.args;
         return {
-            name: 'seed-profiles',
+            name: 'core-seed-profiles',
             image,
             command: ['bash', `${seedPath}/seed-profiles.sh`],
             env: {
@@ -87,6 +89,7 @@ export class HermesInit {
                 SEED_PATH: seedPath,
                 ...(args.sttConfig ? { STT_CONFIG: args.sttConfig } : {}),
                 USER_ID: String(runtimeUserId),
+                WEBAPP_CONFIG: args.webappConfig,
             },
             volumeMounts: [
                 { mountPath: dataPath },
@@ -110,7 +113,7 @@ export class HermesInit {
     seedSoul(profiles: string): InitContainerSpec {
         const { dataPath, image, runtimeUserId, seedPath } = this.args;
         return {
-            name: 'seed-soul',
+            name: 'core-seed-soul',
             image,
             command: ['/opt/hermes/.venv/bin/python3', '-c', readScript('seed-soul.py')],
             env: {
@@ -141,7 +144,7 @@ export class HermesInit {
     seedRoutes(): InitContainerSpec {
         const { dataPath, image, recreateConfig, runtimeUserId, seedPath } = this.args;
         return {
-            name: 'seed-routes',
+            name: 'core-seed-routes',
             image,
             command: [
                 '/opt/hermes/.venv/bin/python3',

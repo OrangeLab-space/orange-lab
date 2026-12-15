@@ -36,6 +36,8 @@ function allowedUsersHex(appName: string): string {
  * media is handed over through a shared emptyDir.
  */
 export class Marmot implements HermesAddon {
+    readonly name = 'marmot';
+
     readonly home: string;
     readonly socket: string;
     readonly bin: string;

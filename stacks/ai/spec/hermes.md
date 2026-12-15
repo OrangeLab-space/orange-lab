@@ -20,6 +20,9 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   (`addons/forgejo/seed-forgejo.sh`, `addons/comfyui/seed-image-gen.sh`). A
   `*.env` file it contributes is merged into the launch profile's `.env` by
   `seed-files.sh`, which receives the names through `ENV_FILES`.
+- `collectAddons` prefixes each addon's init containers with its `name`
+  (`buzz-install-cli`, `cluster-seed-watch`); the core's own steps are `core-*`.
+  An addon declares only the step (`install-cli`).
 - Env from `addons` follows the core env in the pod, and `.env` files a deploy
   seeds win over pod env at load: one owner per setting.
 
@@ -86,7 +89,7 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   that folds members into `auto_join` channels, so join each channel explicitly
   (`buzz channels join`, or an admin adds it in the channel sidebar) — a
   non-member channel is skipped with `restricted: not a channel member`.
-- The deploy publishes that profile itself: a `publish-nostr-profile` init step runs
+- The deploy publishes that profile itself: a `buzz-publish-nostr-profile` init step runs
   after the CLI install and before the gateway, writing `buzz/profileName`,
   `buzz/profilePicture` and `buzz/profileAbout` when the relay has no profile or
   when they differ from the marker it wrote last
@@ -217,3 +220,16 @@ Agent-facing detail for [`components/hermes/hermes.md`](../components/hermes/her
   `clientPrefix` groups the catalog only.
 - The API port and the webhook listener stay cluster-only; only agentgateway (API)
   and in-cluster senders (webhooks) reach them.
+
+## Web UI
+
+- The pod serves the gateway's Webapp on 9120. The legacy dashboard
+  (`HERMES_DASHBOARD=1`, port 9119) is deprecated upstream and not started.
+- The `webapp` block (`enabled`, `host: 0.0.0.0`, `port`, `public_url`) has no env
+  override, so `core-seed-profiles` re-applies it on every start. `public_url` sets
+  the sign-in callback base, `<public_url>/auth/callback`, the same path the Pocket
+  ID client already registers.
+- Sign-in settings are shared with the old dashboard: the `HERMES_DASHBOARD_OIDC_*`
+  and `HERMES_DASHBOARD_BASIC_AUTH_*` env, and `dashboard.trusted_proxies`.
+- Don't use `hermes gateway migrate --backends`: it cannot move the image's s6
+  dashboard service and only prints these steps.
